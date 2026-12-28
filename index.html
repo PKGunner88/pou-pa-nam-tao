@@ -824,7 +824,7 @@
   messagingSenderId: "727126842968",
   appId: "1:727126842968:web:0d541ba1086982dcc2f42d",
   measurementId: "G-DBYCFGEGFH"
-}; // ວາງ firebaseConfig ຂອງທ່ານໃສ່ບ່ອນນີ້ ເຊັ່ນ: { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }
+}; // ວາງຄ່າ Firebase Config ຂອງທ່ານຢູ່ບ່ອນນີ້
 
     function getSymbolById(id) {
       return SYMBOLS.find(s => s.id === id);
@@ -969,23 +969,29 @@
     let appId = typeof __app_id !== 'undefined' ? __app_id : 'pou-pa-nam-tao';
 
     // status: 'betting' | 'locked' | 'rolling' | 'revealed'
-    let roomState = {
-      status: 'betting',
-      roundNumber: 1,
-      dice: ['tiger', 'gourd', 'crab'],
-      autoReveal: true,
-      lidClosed: false,
-      history: [],
-      turnOrder: [], // [{ id, name, joinedAt }]
-      dealerId: null,
-      dealerName: 'ເຈົ້າມື',
-      dealerRoundsCount: 1,
-      lastSettlement: null, // { roundNumber, dice, rows: [...], dealerNet }
-      lastRotationNotice: '',
-      rotationSeq: 0,
-      roomResetAt: 0,
-      updatedAt: Date.now()
-    };
+    function createFreshRoomState(newRoomCode) {
+      const autoRevealEl = document.getElementById('autoRevealToggle');
+      return {
+        roomCode: sanitizeRoomId(newRoomCode || currentRoom),
+        status: 'betting',
+        roundNumber: 1,
+        dice: ['tiger', 'gourd', 'crab'],
+        autoReveal: autoRevealEl ? autoRevealEl.checked : true,
+        lidClosed: false,
+        history: [],
+        turnOrder: [], // [{ id, name, joinedAt }]
+        dealerId: null,
+        dealerName: '',
+        dealerRoundsCount: 1,
+        lastSettlement: null, // { roundNumber, dice, rows: [...], dealerNet }
+        lastRotationNotice: '',
+        rotationSeq: 0,
+        roomResetAt: Date.now(),
+        updatedAt: Date.now()
+      };
+    }
+
+    let roomState = createFreshRoomState(currentRoom);
 
     let allPlayersMap = {}; // playerId -> playerDoc
     let lastSeenRotationSeq = 0;
@@ -1022,18 +1028,25 @@
     function getLocalPlayersKey() { return `ppnt_fb_players_${currentRoom}`; }
 
     let bc = null;
-    if ('BroadcastChannel' in window) {
-      bc = new BroadcastChannel('ppnt_online_fallback_channel');
-      bc.onmessage = (e) => {
-        if (mode !== 'fallback' || !e.data) return;
-        if (e.data.room !== currentRoom) return;
-        if (e.data.type === 'ROOM') applyRoomState(e.data.payload);
-        if (e.data.type === 'PLAYERS') {
-          allPlayersMap = e.data.payload || {};
-          if (currentRole === 'dealer') renderDealerSummary();
-        }
-      };
+    function bindBroadcastChannel() {
+      if (bc) {
+        try { bc.close(); } catch {}
+        bc = null;
+      }
+      if ('BroadcastChannel' in window) {
+        bc = new BroadcastChannel('ppnt_online_fallback_channel');
+        bc.onmessage = (e) => {
+          if (mode !== 'fallback' || !e.data) return;
+          if (e.data.room !== currentRoom) return;
+          if (e.data.type === 'ROOM') applyRoomState(e.data.payload);
+          if (e.data.type === 'PLAYERS') {
+            allPlayersMap = e.data.payload || {};
+            if (currentRole === 'dealer') renderDealerSummary();
+          }
+        };
+      }
     }
+    bindBroadcastChannel();
 
     window.addEventListener('storage', (e) => {
       if (mode !== 'fallback') return;
@@ -1160,17 +1173,19 @@
         const rawPlayers = localStorage.getItem(getLocalPlayersKey());
         if (rawPlayers) allPlayersMap = JSON.parse(rawPlayers) || {};
       } catch {}
-      if (currentRole === 'dealer') renderDealerSummary();
-      if (currentRole === 'player') renderPlayerUI();
     }
 
-    async function writeRoomState(next) {
-      roomState = { ...roomState, ...next, updatedAt: Date.now() };
+    async function writeRoomState(next, hardOverwrite = false) {
+      roomState = hardOverwrite ? { ...next, updatedAt: Date.now() } : { ...roomState, ...next, updatedAt: Date.now() };
       applyRoomState(roomState);
 
       if (mode === 'firebase' && db && auth?.currentUser) {
         try {
-          await setDoc(getRoomDocRef(), roomState, { merge: true });
+          if (hardOverwrite) {
+            await setDoc(getRoomDocRef(), roomState);
+          } else {
+            await setDoc(getRoomDocRef(), roomState, { merge: true });
+          }
         } catch (err) {
           console.error('Failed to write room state:', err);
         }
@@ -1487,7 +1502,10 @@
           lastComboResult = [];
           lastMatchCounts = {};
           allPlayersMap = {};
-          showToast('🆕 ສ້າງຫ້ອງໃໝ່ແລ້ວ! ຂໍ້ມູນເກົ່າຖືກລົບລ້າງໝົດແລ້ວ');
+          showToast('🔄 ເຈົ້າມືໄດ້ສ້າງຫ້ອງໃໝ່/ລ້າງຂໍ້ມູນແລ້ວ!');
+          if (currentRole === 'player' && hasJoinedRoom) {
+            writePlayerState();
+          }
         }
       }
 
@@ -2384,56 +2402,60 @@
     async function wipeAndCreateNewRoom(oldRoomId, targetRoomId) {
       const cleanOld = sanitizeRoomId(oldRoomId);
       const cleanNew = sanitizeRoomId(targetRoomId || generateRandomRoomCode());
-      const resetTs = Date.now();
+      const freshState = createFreshRoomState(cleanNew);
+      const resetTs = freshState.roomResetAt;
 
-      // 1. Delete old room data from Firestore (players subcollection + room state doc)
+      // 1. Unsubscribe old Firestore listeners and rebind BroadcastChannel FIRST
+      cleanupListeners();
+      bindBroadcastChannel();
+
+      // 2. Delete old room data AND new room players (in case room code is reused) from Firestore
       if (mode === 'firebase' && db && auth?.currentUser) {
-        try {
-          const oldPlayersCol = collection(db, 'artifacts', appId, 'public', 'data', `players_${cleanOld}`);
-          const snap = await getDocs(oldPlayersCol);
-          const deleteOps = [];
-          snap.forEach(d => {
-            deleteOps.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `players_${cleanOld}`, d.id)));
-          });
-          await Promise.all(deleteOps);
-          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `rooms_${cleanOld}`, 'state'));
-        } catch (err) {
-          console.warn('Error deleting old room from Firestore:', err);
+        const roomsToClean = Array.from(new Set([cleanOld, cleanNew]));
+        for (const rId of roomsToClean) {
+          try {
+            const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `players_${rId}`);
+            const snap = await getDocs(playersCol);
+            const deleteOps = [];
+            snap.forEach(d => {
+              deleteOps.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `players_${rId}`, d.id)));
+            });
+            await Promise.all(deleteOps);
+            if (rId === cleanOld) {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `rooms_${rId}`, 'state'));
+            }
+          } catch (err) {
+            console.warn(`Error deleting room data for ${rId} from Firestore:`, err);
+          }
         }
       }
 
-      // 2. Clear old room entries from localStorage
+      // 3. Thorough localStorage purge for old and new room keys
+      const keysToRemove = [
+        `ppnt_fb_room_${cleanOld}`,
+        `ppnt_fb_players_${cleanOld}`,
+        `ppnt_fb_room_${cleanNew}`,
+        `ppnt_fb_players_${cleanNew}`,
+        `poupa_state_${cleanOld}`,
+        `poupa_players_${cleanOld}`,
+        `poupa_history_${cleanOld}`,
+        `poupa_local_room_${cleanOld}`,
+        `poupa_state_${cleanNew}`,
+        `poupa_players_${cleanNew}`,
+        `poupa_history_${cleanNew}`,
+        `poupa_local_room_${cleanNew}`
+      ];
       try {
-        localStorage.removeItem(`ppnt_fb_room_${cleanOld}`);
-        localStorage.removeItem(`ppnt_fb_players_${cleanOld}`);
-        localStorage.removeItem(`ppnt_fb_room_${cleanNew}`);
-        localStorage.removeItem(`ppnt_fb_players_${cleanNew}`);
+        keysToRemove.forEach(k => localStorage.removeItem(k));
       } catch {}
 
-      // 3. Notify any connected tabs on old room via BroadcastChannel
-      const cleanState = {
-        status: 'betting',
-        roundNumber: 1,
-        dice: ['tiger', 'gourd', 'crab'],
-        autoReveal: autoRevealToggle.checked,
-        lidClosed: false,
-        history: [],
-        turnOrder: [],
-        dealerId: userId,
-        dealerName: playerName || 'ເຈົ້າມື',
-        dealerRoundsCount: 1,
-        lastSettlement: null,
-        lastRotationNotice: '',
-        rotationSeq: 0,
-        roomResetAt: resetTs,
-        updatedAt: resetTs
-      };
+      // 4. Notify any connected tabs on old room via BroadcastChannel
       if (bc) {
-        bc.postMessage({ type: 'ROOM', room: cleanOld, payload: cleanState });
+        bc.postMessage({ type: 'ROOM', room: cleanOld, payload: freshState });
         bc.postMessage({ type: 'PLAYERS', room: cleanOld, payload: {} });
       }
 
-      // 4. Switch to new room and reset all in-memory state
+      // 5. Switch to new room and reset all in-memory state immediately
       currentRoom = cleanNew;
       dealerRoomCodeInput.value = currentRoom;
       roomCodeInput.value = currentRoom;
@@ -2448,15 +2470,26 @@
       lastComboResult = [];
       lastMatchCounts = {};
       lastSeenResetAt = resetTs;
-      roomState = cleanState;
+      lastSeenRotationSeq = 0;
+      roomState = freshState;
 
       safeUpdateUrl('dealer', currentRoom);
       updateDealerQrCode();
 
+      // 6. Hard overwrite room state in Firestore (NO merge) or persist to localStorage
+      await writeRoomState(freshState, true);
+
+      // 7. Re-subscribe to fresh room listeners
       if (mode === 'firebase') subscribeToRoomFirebase();
       else subscribeToRoomFallback();
 
-      await writeRoomState(cleanState);
+      // 8. Explicitly re-render UI to guaranteed clean state
+      dealerRoundNum.textContent = '1';
+      dealerTurnProgress.textContent = '1/10';
+      dealerNextQueue.textContent = 'ຍັງບໍ່ມີຜູ້ຫຼິ້ນ';
+      dealerHistoryCount.textContent = '0 ຮອບ';
+      dealerHistoryList.innerHTML = '<span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການອອກ...</span>';
+      dealerSettlementCard.classList.add('hidden');
       renderDealerUI();
       showToast('🆕 ສ້າງຫ້ອງໃໝ່ແລ້ວ! ຂໍ້ມູນເກົ່າຖືກລົບລ້າງໝົດແລ້ວ');
     }
