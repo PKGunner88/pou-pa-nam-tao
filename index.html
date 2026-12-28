@@ -1255,7 +1255,8 @@
         dealerHistoryList.innerHTML = '<span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການສັ່ນ...</span>';
         return;
       }
-      dealerHistoryList.innerHTML = list.map((roll, idx) => {
+      dealerHistoryList.innerHTML = list.map((entry, idx) => {
+        const roll = Array.isArray(entry) ? entry : (entry?.dice || []);
         const icons = roll.map(id => (getSymbolById(id) || SYMBOLS[0]).emoji).join('');
         return `
           <div class="shrink-0 bg-emerald-950/90 border border-yellow-400/50 rounded-xl px-2.5 py-1.5 flex items-center gap-1 ${idx === 0 ? 'ring-2 ring-yellow-300' : ''}">
@@ -1308,7 +1309,7 @@
           dealerRolling = false;
 
           if (autoReveal) {
-            const nextHistory = [nextDice, ...(roomState.history || [])].slice(0, 12);
+            const nextHistory = [{ dice: nextDice }, ...(roomState.history || [])].slice(0, 12);
             playWinSound();
             writeRoomState({
               dice: nextDice,
@@ -1334,7 +1335,7 @@
 
     dealerRevealBtn.addEventListener('click', () => {
       if (dealerRolling || !roomState.lidClosed) return;
-      const nextHistory = [roomState.dice, ...(roomState.history || [])].slice(0, 12);
+      const nextHistory = [{ dice: roomState.dice }, ...(roomState.history || [])].slice(0, 12);
       playWinSound();
       writeRoomState({
         status: 'revealed',
@@ -1604,7 +1605,8 @@
         playerHistoryList.innerHTML = '<span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການສັ່ນ...</span>';
         return;
       }
-      playerHistoryList.innerHTML = list.map((roll, idx) => {
+      playerHistoryList.innerHTML = list.map((entry, idx) => {
+        const roll = Array.isArray(entry) ? entry : (entry?.dice || []);
         const icons = roll.map(id => (getSymbolById(id) || SYMBOLS[0]).emoji).join('');
         return `
           <div class="shrink-0 bg-emerald-950/90 border border-yellow-400/50 rounded-xl px-2.5 py-1.5 flex items-center gap-1 ${idx === 0 ? 'ring-2 ring-yellow-300' : ''}">
