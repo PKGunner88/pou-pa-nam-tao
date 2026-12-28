@@ -298,6 +298,28 @@
         </label>
       </section>
 
+      <!-- Dealer Rotation Tracker (Every 10 Rounds) -->
+      <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/25 border border-yellow-300/70 text-yellow-200 text-xs font-extrabold">
+              👑 ເຈົ້າມືປັດຈຸບັນ: <span id="dealerCurrentName">ເຈົ້າມື</span>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-950/90 border border-sky-400/50 text-sky-200 text-xs font-extrabold">
+              ຮອບເຈົ້າມື: <span id="dealerTurnProgress">1/10</span>
+            </span>
+          </div>
+          <button id="dealerRotateNowBtn" type="button"
+            class="px-2.5 py-1 rounded-lg bg-purple-800 hover:bg-purple-700 border border-purple-300/50 text-white text-xs font-extrabold transition">
+            ⏭️ ປ່ຽນເຈົ້າມືຕອນນີ້
+          </button>
+        </div>
+        <div class="text-[11px] text-emerald-100/85 bg-emerald-950/70 rounded-xl px-3 py-1.5 border border-yellow-400/20 flex flex-wrap items-center gap-1.5">
+          <span class="font-bold text-yellow-300">ຄິວຕໍ່ໄປ:</span>
+          <span id="dealerNextQueue" class="text-emerald-100">ຍັງບໍ່ມີຄິວຜູ້ຫຼິ້ນ...</span>
+        </div>
+      </section>
+
       <!-- Big Dice Bowl Area -->
       <section class="gold-panel rounded-2xl p-4 sm:p-6 flex flex-col items-center gap-4">
         <div class="relative w-full max-w-md flex justify-center">
@@ -342,6 +364,37 @@
             <span>🎲</span>
             <span>ສັ່ນ/ທອຍລູກເຕົ໋າ</span>
           </button>
+        </div>
+      </section>
+
+      <!-- Per-Player Win/Loss Settlement Breakdown (Dealer View) -->
+      <section id="dealerSettlementCard" class="hidden gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-yellow-400/25 pb-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-yellow-300">
+            📊 ສະຫຼຸບຍອດໄດ້-ເສຍລາຍບຸກຄົນ (ຮອບທີ <span id="settlementRoundNum">1</span>)
+          </h2>
+          <span id="settlementDiceBadge" class="text-xs font-bold bg-emerald-950/90 border border-yellow-400/40 px-2.5 py-1 rounded-full text-yellow-200"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-yellow-400/30 text-yellow-200">
+                <th class="py-2 pr-2 font-bold">ຊື່ຜູ້ຫຼິ້ນ</th>
+                <th class="py-2 px-2 font-bold text-right">ຍອດແທງລວມ</th>
+                <th class="py-2 px-2 font-bold text-right">ສະຖານະຜູ້ຫຼິ້ນ</th>
+                <th class="py-2 pl-2 font-bold text-right">ເຈົ້າມື (ໄດ້ຮັບ/ເສຍ)</th>
+              </tr>
+            </thead>
+            <tbody id="dealerSettlementBody" class="divide-y divide-yellow-400/15">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="dealerSettlementTotalRow" class="rounded-xl px-3.5 py-2.5 border-2 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold">
+          <span>ລວມສຸດທິເຈົ້າມືຮອບນີ້:</span>
+          <span id="dealerSettlementNetTotal">0 ກີບ</span>
         </div>
       </section>
 
@@ -468,6 +521,22 @@
 
       <!-- Active Player Game Area (Hidden until Join Gate is completed) -->
       <div id="playerGameArea" class="hidden flex flex-col gap-3 sm:gap-4">
+
+      <!-- Dealer Rotation Tracker (Player View) -->
+      <section class="gold-panel rounded-2xl p-3 flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-yellow-200">
+            👑 ເຈົ້າມືປັດຈຸບັນ: <span id="playerCurrentDealerName" class="text-yellow-300">-</span>
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-sky-400/50 text-sky-200 text-[11px] font-extrabold">
+            ຮອບເຈົ້າມື: <span id="playerDealerTurnProgress">1/10</span>
+          </span>
+        </div>
+        <div class="text-[11px] text-emerald-100/85">
+          <span class="font-bold text-yellow-300">ຄິວຕໍ່ໄປ:</span>
+          <span id="playerNextDealerQueue">ຍັງບໍ່ມີຄິວ...</span>
+        </div>
+      </section>
 
       <!-- Player Wallet & Name Bar -->
       <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
@@ -708,8 +777,7 @@
     const DEFAULT_ROOM = 'LAO88';
 
     // Replace this object with your own Firebase config when hosting on GitHub Pages
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const MANUAL_FIREBASE_CONFIG = {
+    const MANUAL_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDbAM1bLV3Nwej1HbML7eJ237OOHKJ3n1Q",
   authDomain: "pou-pa-nam-tao.firebaseapp.com",
   projectId: "pou-pa-nam-tao",
@@ -717,7 +785,7 @@ const MANUAL_FIREBASE_CONFIG = {
   messagingSenderId: "727126842968",
   appId: "1:727126842968:web:0d541ba1086982dcc2f42d",
   measurementId: "G-DBYCFGEGFH"
-};
+}; // ວາງ firebaseConfig ຂອງທ່ານໃສ່ບ່ອນນີ້ ເຊັ່ນ: { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }
 
     function getSymbolById(id) {
       return SYMBOLS.find(s => s.id === id);
@@ -869,10 +937,18 @@ const MANUAL_FIREBASE_CONFIG = {
       autoReveal: true,
       lidClosed: false,
       history: [],
+      turnOrder: [], // [{ id, name, joinedAt }]
+      dealerId: null,
+      dealerName: 'ເຈົ້າມື',
+      dealerRoundsCount: 1,
+      lastSettlement: null, // { roundNumber, dice, rows: [...], dealerNet }
+      lastRotationNotice: '',
+      rotationSeq: 0,
       updatedAt: Date.now()
     };
 
     let allPlayersMap = {}; // playerId -> playerDoc
+    let lastSeenRotationSeq = 0;
 
     // Player local state
     let playerName = '';
@@ -1246,12 +1322,137 @@ const MANUAL_FIREBASE_CONFIG = {
       }
     }
 
+    function ensureInTurnOrder(id, name) {
+      const order = Array.isArray(roomState.turnOrder) ? roomState.turnOrder.map(x => ({ ...x })) : [];
+      const existing = order.find(p => p.id === id);
+      if (existing) {
+        if (name && existing.name !== name) existing.name = name;
+      } else {
+        order.push({ id, name: name || 'ຜູ້ຫຼິ້ນ', joinedAt: Date.now() });
+      }
+      return order;
+    }
+
+    function getDealerQueueText(order, currentDealerId) {
+      if (!Array.isArray(order) || order.length === 0) return 'ຍັງບໍ່ມີຄິວຜູ້ຫຼິ້ນ...';
+      if (order.length === 1) return `${order[0].name} (ມີຜູ້ຫຼິ້ນ 1 ຄົນ)`;
+      const idx = order.findIndex(p => p.id === currentDealerId);
+      const start = idx >= 0 ? idx : 0;
+      const upcoming = [];
+      for (let i = 1; i < order.length; i++) {
+        upcoming.push(order[(start + i) % order.length].name);
+      }
+      return upcoming.join(' → ');
+    }
+
+    function computeSettlementForDice(diceIds, roundNumber) {
+      const matchCounts = {};
+      (diceIds || []).forEach(id => {
+        matchCounts[id] = (matchCounts[id] || 0) + 1;
+      });
+
+      const rows = [];
+      let dealerNet = 0;
+
+      Object.entries(allPlayersMap).forEach(([pid, p]) => {
+        if (!p) return;
+        const sBets = p.singleBets || {};
+        const cBets = Array.isArray(p.comboBets) ? p.comboBets : [];
+        const singleTotal = SYMBOLS.reduce((sum, s) => sum + (Number(sBets[s.id]) || 0), 0);
+        const comboTotal = cBets.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+        const totalBet = singleTotal + comboTotal;
+        if (totalBet <= 0) return;
+
+        let payout = 0;
+        SYMBOLS.forEach(sym => {
+          const stake = Number(sBets[sym.id]) || 0;
+          const count = matchCounts[sym.id] || 0;
+          if (stake > 0 && count > 0) {
+            payout += stake + (stake * count);
+          }
+        });
+        cBets.forEach(item => {
+          const ids = item.ids || [];
+          const won = (matchCounts[ids[0]] || 0) > 0 && (matchCounts[ids[1]] || 0) > 0;
+          if (won) {
+            payout += (Number(item.amount) || 0) * 6; // stake + 5x profit
+          }
+        });
+
+        const playerNet = payout - totalBet; // + means player won, - means player lost
+        const dealerDiff = -playerNet;       // + means dealer collects, - means dealer pays
+        dealerNet += dealerDiff;
+
+        rows.push({
+          id: pid,
+          name: p.playerName || 'ຜູ້ຫຼິ້ນ',
+          totalBet,
+          playerNet,
+          dealerDiff
+        });
+      });
+
+      return {
+        roundNumber,
+        dice: [...(diceIds || [])],
+        rows,
+        dealerNet
+      };
+    }
+
+    function performDealerRotation(isManual = false) {
+      const order = Array.isArray(roomState.turnOrder) ? roomState.turnOrder.map(x => ({ ...x })) : [];
+      if (order.length === 0) {
+        return {
+          dealerId: roomState.dealerId || userId,
+          dealerName: roomState.dealerName || 'ເຈົ້າມື',
+          dealerRoundsCount: 1,
+          lastRotationNotice: '',
+          rotationSeq: roomState.rotationSeq || 0
+        };
+      }
+      const curIdx = order.findIndex(p => p.id === roomState.dealerId);
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % order.length : 0;
+      const nextDealer = order[nextIdx];
+      const notice = isManual
+        ? `🔄 ປ່ຽນເຈົ້າມືເປັນ: ${nextDealer.name}`
+        : `🔄 ຄົບ 10 ຮອບແລ້ວ! ປ່ຽນເຈົ້າມືເປັນ: ${nextDealer.name}`;
+
+      return {
+        dealerId: nextDealer.id,
+        dealerName: nextDealer.name,
+        dealerRoundsCount: 1,
+        lastRotationNotice: notice,
+        rotationSeq: (roomState.rotationSeq || 0) + 1
+      };
+    }
+
     // ==============================================
     // 8. Apply Room State to UI
     // ==============================================
     function applyRoomState(next) {
       const prevStatus = roomState.status;
       roomState = next;
+
+      // Notify on dealer rotation
+      if ((next.rotationSeq || 0) > lastSeenRotationSeq) {
+        lastSeenRotationSeq = next.rotationSeq || 0;
+        if (next.lastRotationNotice) {
+          showToast(next.lastRotationNotice);
+        }
+        // Seamless auto-switch when dealer rotates on a player's device
+        if (next.dealerId && next.dealerId === userId && currentRole === 'player' && hasJoinedRoom) {
+          currentRole = 'dealer';
+          safeUpdateUrl('dealer', currentRoom);
+          renderRoleScreen();
+          showToast(`👑 ເຖິງຄິວຂອງທ່ານ (${playerName || 'ຜູ້ຫຼິ້ນ'}) ເປັນເຈົ້າມືແລ້ວ!`);
+        } else if (next.dealerId && next.dealerId !== userId && currentRole === 'dealer' && hasJoinedRoom) {
+          currentRole = 'player';
+          safeUpdateUrl('player', currentRoom);
+          renderRoleScreen();
+          showToast(`🎮 ປ່ຽນກັບເປັນຜູ້ຫຼິ້ນ! ເຈົ້າມືໃໝ່: ${next.dealerName || '-'}`);
+        }
+      }
 
       if (currentRole === 'dealer') {
         renderDealerUI();
@@ -1287,6 +1488,16 @@ const MANUAL_FIREBASE_CONFIG = {
     const dealerPlayersList = document.getElementById('dealerPlayersList');
     const dealerHistoryList = document.getElementById('dealerHistoryList');
     const dealerHistoryCount = document.getElementById('dealerHistoryCount');
+    const dealerCurrentName = document.getElementById('dealerCurrentName');
+    const dealerTurnProgress = document.getElementById('dealerTurnProgress');
+    const dealerNextQueue = document.getElementById('dealerNextQueue');
+    const dealerRotateNowBtn = document.getElementById('dealerRotateNowBtn');
+    const dealerSettlementCard = document.getElementById('dealerSettlementCard');
+    const settlementRoundNum = document.getElementById('settlementRoundNum');
+    const settlementDiceBadge = document.getElementById('settlementDiceBadge');
+    const dealerSettlementBody = document.getElementById('dealerSettlementBody');
+    const dealerSettlementTotalRow = document.getElementById('dealerSettlementTotalRow');
+    const dealerSettlementNetTotal = document.getElementById('dealerSettlementNetTotal');
     const dealerDiceEls = [
       document.getElementById('dealerDie0'),
       document.getElementById('dealerDie1'),
@@ -1295,12 +1506,79 @@ const MANUAL_FIREBASE_CONFIG = {
 
     let dealerRolling = false;
 
+    function renderDealerSettlement() {
+      const s = roomState.lastSettlement;
+      if (!s || roomState.status !== 'revealed') {
+        dealerSettlementCard.classList.add('hidden');
+        return;
+      }
+      dealerSettlementCard.classList.remove('hidden');
+      settlementRoundNum.textContent = s.roundNumber || roomState.roundNumber;
+      const icons = (s.dice || []).map(id => {
+        const sym = getSymbolById(id) || SYMBOLS[0];
+        return `${sym.emoji}${sym.name}`;
+      }).join(' • ');
+      settlementDiceBadge.textContent = icons;
+
+      const rows = Array.isArray(s.rows) ? s.rows : [];
+      if (rows.length === 0) {
+        dealerSettlementBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-3 text-center text-emerald-200/70 italic text-xs">
+              ບໍ່ມີຜູ້ຫຼິ້ນວາງເດີມພັນໃນຮອບນີ້
+            </td>
+          </tr>
+        `;
+      } else {
+        dealerSettlementBody.innerHTML = rows.map(r => {
+          const pNetStr = r.playerNet > 0
+            ? `<span class="text-yellow-300">+${formatKip(r.playerNet)}</span>`
+            : r.playerNet < 0
+              ? `<span class="text-rose-300">-${formatKip(Math.abs(r.playerNet))}</span>`
+              : `<span class="text-emerald-100">0 ກີບ</span>`;
+
+          const dDiffStr = r.dealerDiff > 0
+            ? `<span class="text-emerald-300">ໄດ້ຮັບຈາກຜູ້ຫຼິ້ນ: +${formatKip(r.dealerDiff)}</span>`
+            : r.dealerDiff < 0
+              ? `<span class="text-rose-400">ຈ່າຍໃຫ້ຜູ້ຫຼິ້ນ (ເສຍ): -${formatKip(Math.abs(r.dealerDiff))}</span>`
+              : `<span class="text-emerald-100">ສະເໝີ: 0 ກີບ</span>`;
+
+          return `
+            <tr class="hover:bg-emerald-900/40">
+              <td class="py-2 pr-2 font-extrabold text-sky-200">👤 ${r.name}</td>
+              <td class="py-2 px-2 text-right font-semibold text-emerald-100">${formatKip(r.totalBet)}</td>
+              <td class="py-2 px-2 text-right font-extrabold">${pNetStr}</td>
+              <td class="py-2 pl-2 text-right font-extrabold">${dDiffStr}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const dNet = Number(s.dealerNet) || 0;
+      if (dNet > 0) {
+        dealerSettlementTotalRow.className = 'rounded-xl px-3.5 py-2.5 border-2 border-emerald-400 bg-emerald-900/80 text-emerald-200 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold';
+        dealerSettlementNetTotal.textContent = `+${formatKip(dNet)}`;
+      } else if (dNet < 0) {
+        dealerSettlementTotalRow.className = 'rounded-xl px-3.5 py-2.5 border-2 border-rose-400 bg-rose-950/85 text-rose-300 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold';
+        dealerSettlementNetTotal.textContent = `-${formatKip(Math.abs(dNet))}`;
+      } else {
+        dealerSettlementTotalRow.className = 'rounded-xl px-3.5 py-2.5 border-2 border-yellow-400/50 bg-emerald-950/85 text-yellow-200 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold';
+        dealerSettlementNetTotal.textContent = '0 ກີບ';
+      }
+    }
+
     function renderDealerUI() {
       dealerRoundNum.textContent = roomState.roundNumber;
       const pInfo = getPhaseInfo(roomState.status);
       dealerPhaseBadge.textContent = pInfo.text;
       dealerPhaseBadge.className = `px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold border ${pInfo.cls}`;
       autoRevealToggle.checked = !!roomState.autoReveal;
+
+      // Update Dealer Rotation UI
+      const count = Math.min(10, Math.max(1, Number(roomState.dealerRoundsCount) || 1));
+      dealerCurrentName.textContent = roomState.dealerName || 'ເຈົ້າມື';
+      dealerTurnProgress.textContent = `${count}/10`;
+      dealerNextQueue.textContent = getDealerQueueText(roomState.turnOrder, roomState.dealerId);
 
       (roomState.dice || ['tiger', 'gourd', 'crab']).forEach((symId, pos) => {
         const sym = getSymbolById(symId) || SYMBOLS[0];
@@ -1357,6 +1635,7 @@ const MANUAL_FIREBASE_CONFIG = {
       }
 
       renderDealerSummary();
+      renderDealerSettlement();
       renderDealerHistory();
     }
 
@@ -1468,12 +1747,38 @@ const MANUAL_FIREBASE_CONFIG = {
       if (roomState.status === 'betting') {
         writeRoomState({ status: 'locked' });
       } else {
-        writeRoomState({
+        const isNextRound = roomState.status === 'revealed';
+        let update = {
           status: 'betting',
-          roundNumber: (roomState.status === 'revealed') ? roomState.roundNumber + 1 : roomState.roundNumber,
+          roundNumber: isNextRound ? roomState.roundNumber + 1 : roomState.roundNumber,
           lidClosed: false
-        });
+        };
+        if (isNextRound) {
+          const curCount = Number(roomState.dealerRoundsCount) || 1;
+          if (curCount >= 10) {
+            const rot = performDealerRotation(false);
+            update = { ...update, ...rot };
+          } else {
+            update.dealerRoundsCount = curCount + 1;
+          }
+        }
+        writeRoomState(update);
       }
+    });
+
+    dealerRotateNowBtn.addEventListener('click', () => {
+      if (dealerRolling) return;
+      playChipSound();
+      const rot = performDealerRotation(true);
+      if (!roomState.turnOrder || roomState.turnOrder.length < 2) {
+        showToast('ຕ້ອງມີຜູ້ຫຼິ້ນຢ່າງໜ້ອຍ 2 ຄົນໃນຫ້ອງເພື່ອປ່ຽນຄິວເຈົ້າມື');
+        return;
+      }
+      writeRoomState({
+        ...rot,
+        status: 'betting',
+        lidClosed: false
+      });
     });
 
     dealerShakeBtn.addEventListener('click', () => {
@@ -1502,12 +1807,14 @@ const MANUAL_FIREBASE_CONFIG = {
 
           if (autoReveal) {
             const nextHistory = [{ dice: nextDice }, ...(roomState.history || [])].slice(0, 12);
+            const settlement = computeSettlementForDice(nextDice, roomState.roundNumber);
             playWinSound();
             writeRoomState({
               dice: nextDice,
               status: 'revealed',
               lidClosed: false,
-              history: nextHistory
+              history: nextHistory,
+              lastSettlement: settlement
             });
             dealerDiceEls.forEach(el => {
               el.classList.remove('dice-pop');
@@ -1528,11 +1835,13 @@ const MANUAL_FIREBASE_CONFIG = {
     dealerRevealBtn.addEventListener('click', () => {
       if (dealerRolling || !roomState.lidClosed) return;
       const nextHistory = [{ dice: roomState.dice }, ...(roomState.history || [])].slice(0, 12);
+      const settlement = computeSettlementForDice(roomState.dice, roomState.roundNumber);
       playWinSound();
       writeRoomState({
         status: 'revealed',
         lidClosed: false,
-        history: nextHistory
+        history: nextHistory,
+        lastSettlement: settlement
       });
       dealerDiceEls.forEach(el => {
         el.classList.remove('dice-pop');
@@ -1548,6 +1857,9 @@ const MANUAL_FIREBASE_CONFIG = {
     const totalBetDisplay = document.getElementById('totalBetDisplay');
     const lastNetDisplay = document.getElementById('lastNetDisplay');
     const playerRoundNum = document.getElementById('playerRoundNum');
+    const playerCurrentDealerName = document.getElementById('playerCurrentDealerName');
+    const playerDealerTurnProgress = document.getElementById('playerDealerTurnProgress');
+    const playerNextDealerQueue = document.getElementById('playerNextDealerQueue');
     const playerPhaseBadge = document.getElementById('playerPhaseBadge');
     const playerPhaseText = document.getElementById('playerPhaseText');
     const playerDiceResultRow = document.getElementById('playerDiceResultRow');
@@ -1626,6 +1938,11 @@ const MANUAL_FIREBASE_CONFIG = {
       const totalBet = getTotalBet();
 
       playerRoundNum.textContent = roomState.roundNumber;
+      const dCount = Math.min(10, Math.max(1, Number(roomState.dealerRoundsCount) || 1));
+      playerCurrentDealerName.textContent = roomState.dealerName || 'ເຈົ້າມື';
+      playerDealerTurnProgress.textContent = `${dCount}/10`;
+      playerNextDealerQueue.textContent = getDealerQueueText(roomState.turnOrder, roomState.dealerId);
+
       balanceDisplay.textContent = formatKip(balance);
       totalBetDisplay.textContent = formatKip(totalBet);
 
@@ -1973,6 +2290,14 @@ const MANUAL_FIREBASE_CONFIG = {
 
       if (mode === 'firebase') subscribeToRoomFirebase();
       else subscribeToRoomFallback();
+      const updatedOrder = ensureInTurnOrder(userId, playerName);
+      const roomPatch = { turnOrder: updatedOrder };
+      if (!roomState.dealerId) {
+        roomPatch.dealerId = userId;
+        roomPatch.dealerName = playerName;
+        roomPatch.dealerRoundsCount = 1;
+      }
+      writeRoomState(roomPatch);
       writePlayerState();
       applyRoomState(roomState);
       showToast(`✅ ເຂົ້າຫ້ອງ ${currentRoom} ແລ້ວ!`);
