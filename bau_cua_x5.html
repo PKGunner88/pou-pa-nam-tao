@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ເກມປູປານ້ຳເຕົ້າ • ສະບັບແທງຄວບ x5</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font: Noto Sans Lao -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --emerald-deep: #022c22;
+      --emerald-mid: #064e3b;
+      --emerald-light: #047857;
+      --gold-light: #fef08a;
+      --gold: #eab308;
+      --gold-dark: #a16207;
+      --cream: #fffbeb;
+    }
+
+    body {
+      font-family: 'Noto Sans Lao', sans-serif;
+      background: radial-gradient(circle at top, #065f46 0%, #064e3b 45%, #022c22 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .gold-panel {
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.88) 0%, rgba(2, 44, 34, 0.92) 100%);
+      border: 2px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(254, 240, 138, 0.25);
+    }
+
+    .bowl-tray {
+      background: radial-gradient(circle at 35% 30%, #fffdf5 0%, #f5e6c4 65%, #dfc088 100%);
+      border: 6px solid #b45309;
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.5),
+        inset 0 8px 18px rgba(120, 53, 15, 0.35),
+        0 0 0 3px #facc15;
+      transition: transform 0.2s ease;
+    }
+
+    .cup-lid {
+      background: radial-gradient(circle at 35% 25%, #dc2626 0%, #991b1b 60%, #450a0a 100%);
+      border: 4px solid #facc15;
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.55), inset 0 4px 12px rgba(254, 240, 138, 0.35);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+
+    .cup-lid.open {
+      transform: translateY(-130%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dice-slot {
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 70%, #e2e8f0 100%);
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.22), inset 0 -4px 0 rgba(148, 163, 184, 0.45);
+    }
+
+    @keyframes cupShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-8px, -4px) rotate(-4deg); }
+      40% { transform: translate(8px, 3px) rotate(4deg); }
+      60% { transform: translate(-6px, 4px) rotate(-3deg); }
+      80% { transform: translate(6px, -3px) rotate(3deg); }
+    }
+
+    .cup-shaking {
+      animation: cupShake 0.22s infinite;
+    }
+
+    @keyframes dicePop {
+      0% { transform: scale(0.75) rotate(-8deg); opacity: 0.6; }
+      60% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .dice-pop {
+      animation: dicePop 0.35s ease-out;
+    }
+
+    @keyframes winPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85), 0 0 20px rgba(250, 204, 21, 0.75);
+        border-color: #fde047;
+        transform: scale(1.02);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(250, 204, 21, 0), 0 0 28px rgba(250, 204, 21, 1);
+        border-color: #facc15;
+        transform: scale(1.04);
+      }
+    }
+
+    .symbol-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #fef3c7 100%);
+      border: 3px solid #d97706;
+      color: #451a03;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .symbol-card:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .symbol-card.winner {
+      animation: winPulse 0.95s infinite;
+      background: linear-gradient(180deg, #fefce8 0%, #fde047 100%);
+      z-index: 10;
+    }
+
+    .symbol-card.combo-selected {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #f0f9ff 0%, #bae6fd 100%);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45), 0 8px 18px rgba(0, 0, 0, 0.3);
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .mode-btn {
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      color: #022c22;
+      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.35);
+      border-color: #fef08a;
+    }
+
+    .chip-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .chip-btn.active {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 0 0 3px #fef08a, 0 8px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-roll {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 55%, #ca8a04 100%);
+      color: #022c22;
+      border: 2px solid #fef9c3;
+      box-shadow: 0 7px 0 #854d0e, 0 12px 24px rgba(0, 0, 0, 0.45);
+      transition: all 0.1s ease;
+    }
+
+    .btn-roll:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #854d0e, 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-roll:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      filter: grayscale(0.2);
+    }
+
+    .combo-item-win {
+      animation: winPulse 1s infinite;
+      background: linear-gradient(90deg, rgba(161, 98, 7, 0.85) 0%, rgba(202, 138, 4, 0.9) 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 flex flex-col items-center">
+
+  <div class="w-full max-w-2xl flex flex-col gap-3 sm:gap-4">
+
+    <!-- Header -->
+    <header class="text-center">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wide text-yellow-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+        🎲 ປູປານ້ຳເຕົ້າ 🎲
+      </h1>
+      <p class="text-xs sm:text-sm text-emerald-100/90 mt-0.5">
+        ເສືອ • ນ້ຳເຕົ້າ • ໄກ່ • ປາ • ປູ • ກຸ້ງ | ແທງດ່ຽວ x1–x3 • ແທງຄວບ 2 ຊ່ອງ x5
+      </p>
+    </header>
+
+    <!-- Wallet & Stats Bar -->
+    <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+      <div class="grid grid-cols-3 gap-2 text-center sm:text-left">
+        <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
+          <div class="text-[11px] sm:text-xs text-emerald-200/80">ຍອດເງິນຂອງທ່ານ</div>
+          <div id="balanceDisplay" class="text-sm sm:text-lg font-extrabold text-yellow-300 leading-tight mt-0.5">1,000,000 ກີບ</div>
+        </div>
+        <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
+          <div class="text-[11px] sm:text-xs text-emerald-200/80">ວາງຮອບນີ້</div>
+          <div id="totalBetDisplay" class="text-sm sm:text-lg font-extrabold text-sky-300 leading-tight mt-0.5">0 ກີບ</div>
+        </div>
+        <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
+          <div class="text-[11px] sm:text-xs text-emerald-200/80">ໄດ້/ເສຍຮອບລ່າສຸດ</div>
+          <div id="lastNetDisplay" class="text-sm sm:text-lg font-extrabold text-emerald-100 leading-tight mt-0.5">0 ກີບ</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-yellow-400/20">
+        <span class="text-[11px] sm:text-xs text-emerald-200/80">₭ ສະກຸນເງິນຈຳລອງ (ກີບ) ສຳລັບຫຼິ້ນມ່ວນໆ</span>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="soundToggleBtn" type="button" aria-label="ເປີດ-ປິດສຽງ"
+            class="px-3 py-1.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-yellow-400/40 text-emerald-100 text-xs font-semibold flex items-center gap-1.5 transition">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel">ສຽງ: ເປີດ</span>
+          </button>
+          <button id="resetGameBtn" type="button"
+            class="px-3 py-1.5 rounded-xl bg-amber-950 hover:bg-amber-900 border border-yellow-400/50 text-yellow-200 text-xs font-semibold transition">
+            🔄 ເລີ່ມໃໝ່
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dice Area (Bowl / Tray + Animated Cup Lid) -->
+    <section class="flex flex-col items-center gap-3">
+      <div class="relative w-full max-w-md flex justify-center">
+        <div id="bowlContainer" class="bowl-tray relative overflow-hidden rounded-full px-5 py-5 sm:px-9 sm:py-6 flex items-center justify-center gap-3 sm:gap-4 w-full">
+          <div id="die0" class="dice-slot w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center select-none">
+            <span class="text-4xl sm:text-5xl leading-none">🐯</span>
+            <span class="text-xs font-bold text-amber-900 mt-1">ເສືອ</span>
+          </div>
+          <div id="die1" class="dice-slot w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center select-none">
+            <span class="text-4xl sm:text-5xl leading-none">🍐</span>
+            <span class="text-xs font-bold text-amber-900 mt-1">ນ້ຳເຕົ້າ</span>
+          </div>
+          <div id="die2" class="dice-slot w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center select-none">
+            <span class="text-4xl sm:text-5xl leading-none">🦀</span>
+            <span class="text-xs font-bold text-amber-900 mt-1">ປູ</span>
+          </div>
+
+          <!-- Animated Cup Lid Overlay (shown during shake) -->
+          <div id="cupLid" class="cup-lid open absolute inset-0 rounded-full flex flex-col items-center justify-center text-yellow-200 select-none">
+            <div class="text-3xl sm:text-4xl mb-1">🥢</div>
+            <div class="text-sm sm:text-base font-extrabold tracking-wide">ກຳລັງສັ່ນຖ້ວຍ...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Banner -->
+      <div id="resultBanner" class="w-full max-w-md min-h-[48px] rounded-xl px-4 py-2 text-center text-xs sm:text-sm font-bold flex items-center justify-center bg-emerald-950/80 border border-yellow-400/40 text-emerald-100 transition-all">
+        ເລືອກຊ່ອງວາງເງິນ ແລ້ວກົດປຸ່ມ "ສັ່ນ/ທອຍລູກເຕົ໋າ"
+      </div>
+
+      <!-- Roll Button -->
+      <button id="rollBtn" type="button"
+        class="btn-roll w-full max-w-md py-3.5 rounded-2xl text-lg sm:text-xl font-extrabold tracking-wide flex items-center justify-center gap-2">
+        <span>🎲</span>
+        <span>ສັ່ນ/ທອຍລູກເຕົ໋າ</span>
+      </button>
+    </section>
+
+    <!-- Betting Mode Switch + Chip Selector -->
+    <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+      <!-- Mode Switch -->
+      <div class="grid grid-cols-2 gap-2 bg-emerald-950/80 p-1 rounded-xl border border-yellow-400/30">
+        <button id="modeSingleBtn" type="button"
+          class="mode-btn active py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold border border-transparent text-emerald-100">
+          ແທງດ່ຽວ (x1–x3)
+        </button>
+        <button id="modeComboBtn" type="button"
+          class="mode-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold border border-transparent text-emerald-100">
+          ແທງຄວບ 2 ຊ່ອງ (x5)
+        </button>
+      </div>
+
+      <!-- Helper text for Combo Mode -->
+      <div id="comboHelper" class="hidden text-center text-xs sm:text-sm font-bold py-1.5 px-3 rounded-lg bg-sky-900/70 border border-sky-400/50 text-sky-100">
+        ເລືອກສັນຍາລັກທີ 1 ເພື່ອຈັບຄູ່ແທງຄວບ (ຊະນະຮັບ x5)
+      </div>
+
+      <!-- Chip Selector -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-yellow-200">ເລືອກລາຄາຊິບ (ກີບ):</span>
+          <div class="flex items-center gap-2">
+            <button id="repeatBetBtn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-emerald-950 text-xs font-extrabold disabled:opacity-40 disabled:cursor-not-allowed transition">
+              🔁 ວາງຊ້ຳຮອບກ່ອນ
+            </button>
+            <button id="clearBetBtn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 border border-rose-300/40 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition">
+              🗑️ ລ້າງການວາງ
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <button type="button" data-chip="10000"
+            class="chip-btn active py-2 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white font-extrabold text-[11px] sm:text-sm border-2 border-sky-200 leading-tight">
+            10,000<br><span class="text-[10px] font-semibold opacity-90">ກີບ</span>
+          </button>
+          <button type="button" data-chip="20000"
+            class="chip-btn py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-extrabold text-[11px] sm:text-sm border-2 border-emerald-200 leading-tight">
+            20,000<br><span class="text-[10px] font-semibold opacity-90">ກີບ</span>
+          </button>
+          <button type="button" data-chip="50000"
+            class="chip-btn py-2 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 text-amber-950 font-extrabold text-[11px] sm:text-sm border-2 border-amber-200 leading-tight">
+            50,000<br><span class="text-[10px] font-semibold opacity-90">ກີບ</span>
+          </button>
+          <button type="button" data-chip="100000"
+            class="chip-btn py-2 rounded-xl bg-gradient-to-b from-purple-500 to-purple-700 text-white font-extrabold text-[11px] sm:text-sm border-2 border-purple-200 leading-tight">
+            100,000<br><span class="text-[10px] font-semibold opacity-90">ກີບ</span>
+          </button>
+          <button type="button" data-chip="all"
+            class="chip-btn py-2 rounded-xl bg-gradient-to-b from-rose-500 to-red-700 text-yellow-200 font-extrabold text-[11px] sm:text-xs border-2 border-yellow-300 leading-tight flex items-center justify-center">
+            ໝົດໜ້າຕັກ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3x2 Betting Table -->
+    <section id="boardGrid" class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+      <!-- Populated by JS -->
+    </section>
+
+    <!-- Active 2-Symbol Combo Bets Section -->
+    <section class="gold-panel rounded-2xl p-3 sm:p-4">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs sm:text-sm font-bold text-yellow-200 flex items-center gap-1.5">
+          <span>🔗</span>
+          <span>ລາຍການແທງຄວບ 2 ຊ່ອງ (ຊະນະ x5)</span>
+        </h2>
+        <span id="comboCount" class="text-[11px] text-emerald-200/80">0 ຄູ່</span>
+      </div>
+      <div id="comboList" class="flex flex-col gap-2 min-h-[34px]">
+        <span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີລາຍການແທງຄວບ 2 ຊ່ອງ...</span>
+      </div>
+    </section>
+
+    <!-- Recent History Strip -->
+    <section class="gold-panel rounded-2xl p-3 sm:p-4">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs sm:text-sm font-bold text-yellow-200">ປະຫວັດຜົນການອອກ (10 ຮອບຫຼ້າສຸດ)</h2>
+        <span id="historyCount" class="text-[11px] text-emerald-200/80">0 ຮອບ</span>
+      </div>
+      <div id="historyList" class="flex items-center gap-2 overflow-x-auto pb-1 min-h-[38px]">
+        <span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການສັ່ນ...</span>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-[11px] text-emerald-200/60 pb-2">
+      ສ້າງໄວ້ຫຼິ້ນເພື່ອຄວາມມ່ວນຊື່ນນຳໝູ່ • ບໍ່ມີການພະນັນດ້ວຍເງິນແທ້
+    </footer>
+
+  </div>
+
+  <script>
+    // ==============================
+    // 1. Game Data & Symbols
+    // ==============================
+    const SYMBOLS = [
+      { id: 'tiger',   name: 'ເສືອ',    emoji: '🐯' },
+      { id: 'gourd',   name: 'ນ້ຳເຕົ້າ', emoji: '🍐' },
+      { id: 'rooster', name: 'ໄກ່',     emoji: '🐓' },
+      { id: 'fish',    name: 'ປາ',      emoji: '🐟' },
+      { id: 'crab',    name: 'ປູ',      emoji: '🦀' },
+      { id: 'prawn',   name: 'ກຸ້ງ',    emoji: '🦐' }
+    ];
+
+    const INITIAL_BALANCE = 1000000;
+
+    // Helper: find symbol by id
+    function getSymbolById(id) {
+      return SYMBOLS.find(s => s.id === id);
+    }
+
+    // ==============================
+    // 2. Game State
+    // ==============================
+    let balance = INITIAL_BALANCE;
+    let lastNet = 0;
+    let selectedChip = 10000; // number or 'all'
+    let betMode = 'single';   // 'single' or 'combo'
+    let comboFirstPick = null; // symbolId while choosing 2nd symbol
+
+    let singleBets = {};      // { symbolId: amount }
+    let comboBets = [];       // [{ key: 'crab|tiger', ids: ['tiger','crab'], amount: 50000 }]
+    let lastRoundSingle = null;
+    let lastRoundCombo = null;
+
+    let lastComboResult = []; // [{ ids, amount, won }] shown after roll until next bet
+    let history = [];         // array of arrays of 3 symbol indices
+    let isRolling = false;
+    let soundEnabled = true;
+
+    let audioCtx = null;
+
+    function initEmptyBets() {
+      SYMBOLS.forEach(s => singleBets[s.id] = 0);
+      comboBets = [];
+      comboFirstPick = null;
+    }
+    initEmptyBets();
+
+    // ==============================
+    // 3. DOM Elements
+    // ==============================
+    const balanceDisplay = document.getElementById('balanceDisplay');
+    const totalBetDisplay = document.getElementById('totalBetDisplay');
+    const lastNetDisplay = document.getElementById('lastNetDisplay');
+    const boardGrid = document.getElementById('boardGrid');
+    const bowlContainer = document.getElementById('bowlContainer');
+    const cupLid = document.getElementById('cupLid');
+    const dieElements = [
+      document.getElementById('die0'),
+      document.getElementById('die1'),
+      document.getElementById('die2')
+    ];
+    const rollBtn = document.getElementById('rollBtn');
+    const clearBetBtn = document.getElementById('clearBetBtn');
+    const repeatBetBtn = document.getElementById('repeatBetBtn');
+    const resetGameBtn = document.getElementById('resetGameBtn');
+    const resultBanner = document.getElementById('resultBanner');
+    const historyList = document.getElementById('historyList');
+    const historyCount = document.getElementById('historyCount');
+    const comboList = document.getElementById('comboList');
+    const comboCount = document.getElementById('comboCount');
+    const comboHelper = document.getElementById('comboHelper');
+    const modeSingleBtn = document.getElementById('modeSingleBtn');
+    const modeComboBtn = document.getElementById('modeComboBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+    const chipButtons = document.querySelectorAll('.chip-btn');
+
+    // ==============================
+    // 4. Sound Effects (Web Audio API)
+    // ==============================
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.08) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playChipSound() {
+      playTone(720, 0.07, 'triangle', 0.09);
+    }
+
+    function playShakeTick() {
+      playTone(260 + Math.random() * 180, 0.045, 'square', 0.045);
+    }
+
+    function playWinSound() {
+      playTone(523.25, 0.12, 'triangle', 0.11);
+      setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.11), 100);
+      setTimeout(() => playTone(783.99, 0.18, 'triangle', 0.12), 200);
+      setTimeout(() => playTone(1046.5, 0.28, 'triangle', 0.12), 310);
+    }
+
+    function playLoseSound() {
+      playTone(260, 0.15, 'sawtooth', 0.06);
+      setTimeout(() => playTone(185, 0.26, 'sawtooth', 0.06), 140);
+    }
+
+    // ==============================
+    // 5. Formatting & Helpers
+    // ==============================
+    function formatNum(num) {
+      return Math.round(num).toLocaleString('en-US');
+    }
+
+    function formatKip(num) {
+      return `${formatNum(num)} ກີບ`;
+    }
+
+    function getTotalBet() {
+      const singleSum = Object.values(singleBets).reduce((s, v) => s + v, 0);
+      const comboSum = comboBets.reduce((s, item) => s + item.amount, 0);
+      return singleSum + comboSum;
+    }
+
+    function makePairKey(id1, id2) {
+      return [id1, id2].sort().join('|');
+    }
+
+    // ==============================
+    // 6. Render Functions
+    // ==============================
+    function renderStats() {
+      const totalBet = getTotalBet();
+      balanceDisplay.textContent = formatKip(balance);
+      totalBetDisplay.textContent = formatKip(totalBet);
+
+      if (lastNet > 0) {
+        lastNetDisplay.textContent = `+${formatKip(lastNet)}`;
+        lastNetDisplay.className = 'text-sm sm:text-lg font-extrabold text-yellow-300 leading-tight mt-0.5';
+      } else if (lastNet < 0) {
+        lastNetDisplay.textContent = `-${formatKip(Math.abs(lastNet))}`;
+        lastNetDisplay.className = 'text-sm sm:text-lg font-extrabold text-rose-400 leading-tight mt-0.5';
+      } else {
+        lastNetDisplay.textContent = '0 ກີບ';
+        lastNetDisplay.className = 'text-sm sm:text-lg font-extrabold text-emerald-100 leading-tight mt-0.5';
+      }
+
+      const hasLastRound = (lastRoundSingle && Object.values(lastRoundSingle).some(v => v > 0)) ||
+                           (lastRoundCombo && lastRoundCombo.length > 0);
+      clearBetBtn.disabled = isRolling || totalBet === 0;
+      repeatBetBtn.disabled = isRolling || !hasLastRound || totalBet > 0;
+      rollBtn.disabled = isRolling;
+    }
+
+    function renderModeUI() {
+      if (betMode === 'single') {
+        modeSingleBtn.classList.add('active');
+        modeComboBtn.classList.remove('active');
+        comboHelper.classList.add('hidden');
+      } else {
+        modeComboBtn.classList.add('active');
+        modeSingleBtn.classList.remove('active');
+        comboHelper.classList.remove('hidden');
+        if (comboFirstPick) {
+          const sym = getSymbolById(comboFirstPick);
+          comboHelper.textContent = `ເລືອກແລ້ວ: ${sym.emoji} ${sym.name} — ກະລຸນາກົດສັນຍາລັກທີ 2 ເພື່ອຈັບຄູ່`;
+        } else {
+          comboHelper.textContent = 'ເລືອກສັນຍາລັກທີ 1 ເພື່ອຈັບຄູ່ແທງຄວບ (ຊະນະຮັບ x5)';
+        }
+      }
+    }
+
+    function renderBoard(matchCounts = {}) {
+      boardGrid.innerHTML = '';
+
+      SYMBOLS.forEach(symbol => {
+        const bet = singleBets[symbol.id] || 0;
+        const matches = matchCounts[symbol.id] || 0;
+        const isWinner = matches > 0;
+        const isSelectedForCombo = betMode === 'combo' && comboFirstPick === symbol.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isRolling;
+        btn.className = `symbol-card relative rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center min-h-[112px] sm:min-h-[128px] select-none cursor-pointer ${isWinner ? 'winner' : ''} ${isSelectedForCombo ? 'combo-selected' : ''}`;
+        btn.addEventListener('click', () => handleBoardClick(symbol.id));
+
+        // Match count badge (x1, x2, x3) after rolling
+        if (matches > 0) {
+          const matchBadge = document.createElement('div');
+          matchBadge.className = 'absolute -top-2.5 -left-2 bg-red-600 text-yellow-200 border-2 border-yellow-300 text-xs font-extrabold px-2 py-0.5 rounded-full shadow-md';
+          matchBadge.textContent = `ອອກ x${matches}`;
+          btn.appendChild(matchBadge);
+        }
+
+        // Single bet badge
+        if (bet > 0) {
+          const betBadge = document.createElement('div');
+          betBadge.className = 'absolute -top-2.5 -right-2 bg-emerald-600 text-white border-2 border-white text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-full shadow-md';
+          betBadge.textContent = `${formatNum(bet)}₭`;
+          btn.appendChild(betBadge);
+        }
+
+        // Combo first pick badge
+        if (isSelectedForCombo) {
+          const pickBadge = document.createElement('div');
+          pickBadge.className = 'absolute bottom-1.5 bg-sky-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow';
+          pickBadge.textContent = 'ເລືອກຄູ່ #1';
+          btn.appendChild(pickBadge);
+        }
+
+        const emojiEl = document.createElement('div');
+        emojiEl.className = 'text-4xl sm:text-5xl leading-none mb-1.5 drop-shadow-sm';
+        emojiEl.textContent = symbol.emoji;
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'text-sm sm:text-base font-extrabold text-amber-950';
+        nameEl.textContent = symbol.name;
+
+        btn.appendChild(emojiEl);
+        btn.appendChild(nameEl);
+        boardGrid.appendChild(btn);
+      });
+    }
+
+    function renderComboList() {
+      const showingResult = comboBets.length === 0 && lastComboResult.length > 0;
+      const listToShow = showingResult ? lastComboResult : comboBets;
+      comboCount.textContent = showingResult ? 'ຜົນຮອບລ່າສຸດ' : `${comboBets.length} ຄູ່`;
+
+      if (listToShow.length === 0) {
+        comboList.innerHTML = '<span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີລາຍການແທງຄວບ 2 ຊ່ອງ...</span>';
+        return;
+      }
+
+      comboList.innerHTML = '';
+      listToShow.forEach((item, idx) => {
+        const s1 = getSymbolById(item.ids[0]);
+        const s2 = getSymbolById(item.ids[1]);
+
+        const row = document.createElement('div');
+        if (showingResult) {
+          row.className = `flex items-center justify-between rounded-xl px-3 py-2 border text-xs sm:text-sm font-bold ${
+            item.won
+              ? 'combo-item-win'
+              : 'bg-rose-950/70 border-rose-400/40 text-rose-200'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${s1.emoji} + ${s2.emoji}</span>
+              <span>(${s1.name} + ${s2.name})</span>
+              <span class="text-xs opacity-90">${formatKip(item.amount)}</span>
+            </div>
+            <div class="font-extrabold">
+              ${item.won ? `🎉 ຊະນະ +${formatKip(item.amount * 5)}` : '❌ ເສຍ'}
+            </div>
+          `;
+        } else {
+          row.className = 'flex items-center justify-between rounded-xl px-3 py-2 bg-emerald-950/80 border border-sky-400/50 text-xs sm:text-sm font-bold text-sky-100';
+          const info = document.createElement('div');
+          info.className = 'flex items-center gap-2';
+          info.innerHTML = `<span class="text-lg">${s1.emoji} + ${s2.emoji}</span><span>${s1.name} + ${s2.name}:</span><span class="text-yellow-300">${formatKip(item.amount)}</span>`;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.disabled = isRolling;
+          removeBtn.className = 'px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold disabled:opacity-40 transition';
+          removeBtn.textContent = 'ລຶບ';
+          removeBtn.addEventListener('click', () => removeComboBet(idx));
+
+          row.appendChild(info);
+          row.appendChild(removeBtn);
+        }
+
+        comboList.appendChild(row);
+      });
+    }
+
+    function renderDie(index, symbolObj, animatePop = false) {
+      const el = dieElements[index];
+      el.innerHTML = `
+        <span class="text-4xl sm:text-5xl leading-none">${symbolObj.emoji}</span>
+        <span class="text-xs font-bold text-amber-900 mt-1">${symbolObj.name}</span>
+      `;
+      if (animatePop) {
+        el.classList.remove('dice-pop');
+        void el.offsetWidth; // trigger reflow
+        el.classList.add('dice-pop');
+      }
+    }
+
+    function renderHistory() {
+      historyCount.textContent = `${history.length} ຮອບ`;
+      if (history.length === 0) {
+        historyList.innerHTML = '<span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການສັ່ນ...</span>';
+        return;
+      }
+
+      historyList.innerHTML = history.map((roll, idx) => {
+        const icons = roll.map(i => SYMBOLS[i].emoji).join('');
+        return `
+          <div class="shrink-0 bg-emerald-950/90 border border-yellow-400/50 rounded-xl px-2.5 py-1.5 flex items-center gap-1 shadow-sm ${idx === 0 ? 'ring-2 ring-yellow-300' : ''}">
+            <span class="text-base leading-none tracking-tight">${icons}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setBanner(text, type = 'neutral') {
+      resultBanner.textContent = text;
+      resultBanner.className = 'w-full max-w-md min-h-[48px] rounded-xl px-4 py-2 text-center text-xs sm:text-sm font-bold flex items-center justify-center border transition-all ';
+      if (type === 'win') {
+        resultBanner.className += 'bg-amber-500/25 border-yellow-300 text-yellow-200 shadow-lg';
+      } else if (type === 'lose') {
+        resultBanner.className += 'bg-rose-950/95 border-rose-400 text-rose-200';
+      } else {
+        resultBanner.className += 'bg-emerald-950/80 border-yellow-400/40 text-emerald-100';
+      }
+    }
+
+    // ==============================
+    // 7. Gameplay Actions
+    // ==============================
+    function handleBoardClick(symbolId) {
+      if (isRolling) return;
+      lastComboResult = [];
+
+      if (betMode === 'single') {
+        placeSingleBet(symbolId);
+      } else {
+        handleComboSelection(symbolId);
+      }
+    }
+
+    function placeSingleBet(symbolId) {
+      const amount = selectedChip === 'all' ? balance : selectedChip;
+      if (amount <= 0 || balance < amount) {
+        setBanner('ຍອດເງິນບໍ່ພໍສຳລັບການວາງ! ກົດ "ເລີ່ມໃໝ່" ຫຼື ເລືອກຊິບນ້ອຍລົງ', 'lose');
+        playLoseSound();
+        return;
+      }
+
+      balance -= amount;
+      singleBets[symbolId] = (singleBets[symbolId] || 0) + amount;
+      playChipSound();
+      renderBoard();
+      renderComboList();
+      renderStats();
+    }
+
+    function handleComboSelection(symbolId) {
+      // First selection
+      if (!comboFirstPick) {
+        comboFirstPick = symbolId;
+        playChipSound();
+        renderModeUI();
+        renderBoard();
+        return;
+      }
+
+      // Clicking the same symbol cancels selection
+      if (comboFirstPick === symbolId) {
+        comboFirstPick = null;
+        renderModeUI();
+        renderBoard();
+        return;
+      }
+
+      // Second selection -> place combo bet immediately
+      const amount = selectedChip === 'all' ? balance : selectedChip;
+      if (amount <= 0 || balance < amount) {
+        setBanner('ຍອດເງິນບໍ່ພໍສຳລັບແທງຄວບ 2 ຊ່ອງ!', 'lose');
+        comboFirstPick = null;
+        playLoseSound();
+        renderModeUI();
+        renderBoard();
+        return;
+      }
+
+      const key = makePairKey(comboFirstPick, symbolId);
+      const existing = comboBets.find(c => c.key === key);
+      if (existing) {
+        existing.amount += amount;
+      } else {
+        comboBets.push({ key, ids: [comboFirstPick, symbolId], amount });
+      }
+
+      balance -= amount;
+      const s1 = getSymbolById(comboFirstPick);
+      const s2 = getSymbolById(symbolId);
+      comboFirstPick = null;
+
+      playChipSound();
+      setBanner(`ແທງຄວບ ${s1.emoji}${s1.name} + ${s2.emoji}${s2.name} ຈຳນວນ ${formatKip(amount)} ແລ້ວ!`, 'neutral');
+      renderModeUI();
+      renderBoard();
+      renderComboList();
+      renderStats();
+    }
+
+    function removeComboBet(index) {
+      if (isRolling) return;
+      const item = comboBets[index];
+      if (!item) return;
+
+      balance += item.amount;
+      comboBets.splice(index, 1);
+      playChipSound();
+      renderComboList();
+      renderStats();
+    }
+
+    function clearBets() {
+      if (isRolling) return;
+      const refund = getTotalBet();
+      if (refund === 0) return;
+
+      balance += refund;
+      initEmptyBets();
+      lastComboResult = [];
+      setBanner('ລ້າງການວາງເງິນແລ້ວ • ເລືອກຊ່ອງໃໝ່ໄດ້ເລີຍ', 'neutral');
+      playChipSound();
+      renderModeUI();
+      renderBoard();
+      renderComboList();
+      renderStats();
+    }
+
+    function repeatLastBet() {
+      if (isRolling || getTotalBet() > 0) return;
+
+      const sNeed = lastRoundSingle ? Object.values(lastRoundSingle).reduce((s, v) => s + v, 0) : 0;
+      const cNeed = lastRoundCombo ? lastRoundCombo.reduce((s, c) => s + c.amount, 0) : 0;
+      const totalNeed = sNeed + cNeed;
+      if (totalNeed === 0) return;
+
+      if (balance < totalNeed) {
+        setBanner(`ຍອດເງິນບໍ່ພໍວາງຊ້ຳ (ຕ້ອງການ ${formatKip(totalNeed)})`, 'lose');
+        playLoseSound();
+        return;
+      }
+
+      balance -= totalNeed;
+      singleBets = lastRoundSingle ? { ...lastRoundSingle } : {};
+      SYMBOLS.forEach(s => { if (!singleBets[s.id]) singleBets[s.id] = 0; });
+      comboBets = lastRoundCombo ? lastRoundCombo.map(c => ({ ...c, ids: [...c.ids] })) : [];
+      lastComboResult = [];
+
+      playChipSound();
+      setBanner('ວາງຊ້ຳຮອບກ່ອນແລ້ວ • ກົດ "ສັ່ນ/ທອຍລູກເຕົ໋າ" ໄດ້ເລີຍ!', 'neutral');
+      renderBoard();
+      renderComboList();
+      renderStats();
+    }
+
+    function resetGame() {
+      if (isRolling) return;
+      balance = INITIAL_BALANCE;
+      lastNet = 0;
+      lastRoundSingle = null;
+      lastRoundCombo = null;
+      lastComboResult = [];
+      history = [];
+      initEmptyBets();
+      setBanner('ເລີ່ມເກມໃໝ່ແລ້ວ! ຍອດເງິນກັບມາເປັນ 1,000,000 ກີບ', 'neutral');
+      playChipSound();
+      renderModeUI();
+      renderBoard();
+      renderComboList();
+      renderHistory();
+      renderStats();
+    }
+
+    function rollDice() {
+      if (isRolling) return;
+      isRolling = true;
+      comboFirstPick = null;
+      lastComboResult = [];
+
+      const totalBet = getTotalBet();
+      const roundSingle = { ...singleBets };
+      const roundCombo = comboBets.map(c => ({ ...c, ids: [...c.ids] }));
+
+      if (totalBet > 0) {
+        lastRoundSingle = { ...roundSingle };
+        lastRoundCombo = roundCombo.map(c => ({ ...c, ids: [...c.ids] }));
+      }
+
+      renderModeUI();
+      renderBoard({});
+      renderStats();
+      setBanner('ກຳລັງສັ່ນຖ້ວຍລູກເຕົ໋າ...', 'neutral');
+
+      // Close cup lid & shake bowl
+      cupLid.classList.remove('open');
+      bowlContainer.classList.add('cup-shaking');
+
+      let ticks = 0;
+      const maxTicks = 12;
+      const interval = setInterval(() => {
+        playShakeTick();
+        ticks++;
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          finishRoll(roundSingle, roundCombo, totalBet);
+        }
+      }, 95);
+    }
+
+    function finishRoll(roundSingle, roundCombo, totalBet) {
+      bowlContainer.classList.remove('cup-shaking');
+
+      // Roll 3 dice using Math.random()
+      const results = [
+        Math.floor(Math.random() * SYMBOLS.length),
+        Math.floor(Math.random() * SYMBOLS.length),
+        Math.floor(Math.random() * SYMBOLS.length)
+      ];
+
+      const matchCounts = {};
+      results.forEach((symIdx, diePos) => {
+        const sym = SYMBOLS[symIdx];
+        renderDie(diePos, sym, true);
+        matchCounts[sym.id] = (matchCounts[sym.id] || 0) + 1;
+      });
+
+      // Open cup lid to reveal dice
+      cupLid.classList.add('open');
+
+      // Update history (keep last 10)
+      history.unshift(results);
+      if (history.length > 10) history.pop();
+      renderHistory();
+
+      // Calculate Single Bet Payouts: stake + (stake * count)
+      let payout = 0;
+      SYMBOLS.forEach(sym => {
+        const stake = roundSingle[sym.id] || 0;
+        const count = matchCounts[sym.id] || 0;
+        if (stake > 0 && count > 0) {
+          payout += stake + (stake * count);
+        }
+      });
+
+      // Calculate Combo Bet Payouts: BOTH symbols appear >= 1 => stake + (stake * 5)
+      let comboWinCount = 0;
+      let comboWinProfit = 0;
+      lastComboResult = roundCombo.map(item => {
+        const [id1, id2] = item.ids;
+        const won = (matchCounts[id1] || 0) > 0 && (matchCounts[id2] || 0) > 0;
+        if (won) {
+          payout += item.amount + (item.amount * 5);
+          comboWinCount++;
+          comboWinProfit += item.amount * 5;
+        }
+        return { ids: item.ids, amount: item.amount, won };
+      });
+
+      balance += payout;
+      const net = payout - totalBet;
+      lastNet = net;
+
+      initEmptyBets();
+      isRolling = false;
+
+      if (totalBet === 0) {
+        const names = results.map(i => `${SYMBOLS[i].emoji}${SYMBOLS[i].name}`).join(' • ');
+        setBanner(`ຜົນອອກ: ${names} (ບໍ່ໄດ້ວາງເງິນ)`, 'neutral');
+      } else if (net > 0) {
+        const comboNote = comboWinCount > 0 ? ` (ແທງຄວບ x5 ຊະນະ +${formatKip(comboWinProfit)}!)` : '';
+        setBanner(`🎉 ຍິນດີນຳ! ໄດ້ກຳໄລ +${formatKip(net)}${comboNote}`, 'win');
+        playWinSound();
+      } else if (net === 0) {
+        setBanner('⚖️ ສະເໝີຕົວ! (0 ກີບ)', 'neutral');
+      } else {
+        setBanner(`😢 ຮອບນີ້ເສຍ ${formatKip(Math.abs(net))} • ລອງໃໝ່ຮອບໜ້າ!`, 'lose');
+        playLoseSound();
+      }
+
+      renderBoard(matchCounts);
+      renderComboList();
+      renderStats();
+    }
+
+    // ==============================
+    // 8. Event Listeners
+    // ==============================
+    modeSingleBtn.addEventListener('click', () => {
+      if (isRolling) return;
+      betMode = 'single';
+      comboFirstPick = null;
+      playChipSound();
+      renderModeUI();
+      renderBoard();
+    });
+
+    modeComboBtn.addEventListener('click', () => {
+      if (isRolling) return;
+      betMode = 'combo';
+      comboFirstPick = null;
+      playChipSound();
+      renderModeUI();
+      renderBoard();
+    });
+
+    chipButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        chipButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const val = btn.getAttribute('data-chip');
+        selectedChip = val === 'all' ? 'all' : parseInt(val, 10);
+        playChipSound();
+      });
+    });
+
+    rollBtn.addEventListener('click', rollDice);
+    clearBetBtn.addEventListener('click', clearBets);
+    repeatBetBtn.addEventListener('click', repeatLastBet);
+    resetGameBtn.addEventListener('click', resetGame);
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      soundLabel.textContent = soundEnabled ? 'ສຽງ: ເປີດ' : 'ສຽງ: ປິດ';
+    });
+
+    // Initial Render
+    renderModeUI();
+    renderBoard();
+    renderComboList();
+    renderHistory();
+    renderStats();
+  </script>
+</body>
+</html>
