@@ -2616,32 +2616,6 @@
       await wipeAndCreateNewRoom(currentRoom, targetCode, dealerNameVal);
     });
 
-    newRoomCodeInput.addEventListener('input', () => {
-      newRoomCodeInput.value = newRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    });
-
-    document.getElementById('dealerNewRoomBtn').addEventListener('click', () => {
-      oldRoomLabel.textContent = currentRoom;
-      newRoomCodeInput.value = generateRandomRoomCode();
-      newRoomModal.classList.remove('hidden');
-    });
-
-    document.getElementById('autoGenRoomCodeBtn').addEventListener('click', () => {
-      newRoomCodeInput.value = generateRandomRoomCode();
-      playChipSound();
-    });
-
-    document.getElementById('cancelNewRoomBtn').addEventListener('click', () => {
-      newRoomModal.classList.add('hidden');
-    });
-
-    document.getElementById('confirmNewRoomBtn').addEventListener('click', async () => {
-      const targetCode = newRoomCodeInput.value.trim() || generateRandomRoomCode();
-      newRoomModal.classList.add('hidden');
-      playChipSound();
-      await wipeAndCreateNewRoom(currentRoom, targetCode);
-    });
-
     document.getElementById('dealerUpdateRoomBtn').addEventListener('click', () => {
       const nextRoom = sanitizeRoomId(dealerRoomCodeInput.value);
       currentRoom = nextRoom;
