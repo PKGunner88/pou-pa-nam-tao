@@ -460,12 +460,19 @@
               class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 border border-yellow-200/70 text-white text-xs font-extrabold transition">
               🔍 ຂະຫຍາຍ QR Code
             </button>
+            <button id="dealerNewRoomBtn" type="button"
+              class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 border border-rose-300/60 text-white text-xs font-extrabold transition">
+              🆕 ສ້າງຫ້ອງໃໝ່ (ລ້າງຂໍ້ມູນເກົ່າ)
+            </button>
           </div>
         </div>
 
-        <div class="shrink-0 bg-white p-3 rounded-2xl border-4 border-yellow-400 shadow-xl flex flex-col items-center gap-1">
+        <!-- QR Code Preview -->
+        <div class="bg-white p-3 rounded-2xl border-4 border-yellow-400 shadow-xl flex flex-col items-center gap-1.5 shrink-0">
           <div id="dealerQrContainer" class="w-36 h-36 flex items-center justify-center overflow-hidden"></div>
-          <span id="dealerQrRoomLabel" class="text-xs font-extrabold text-emerald-950 tracking-widest">LAO88</span>
+          <div class="text-emerald-950 font-extrabold text-xs tracking-widest">
+            ຫ້ອງ: <span id="dealerQrRoomLabel">LAO88</span>
+          </div>
         </div>
       </section>
 
@@ -482,141 +489,137 @@
     </main>
 
     <!-- ===================================== -->
-    <!-- SCREEN 3: PLAYER VIEW (ໜ້າຜູ້ຫຼິ້ນ)   -->
+    <!-- SCREEN 3: PLAYER VIEW (ໜ້າຜູ້ຫຼິ້ນ)     -->
     <!-- ===================================== -->
     <main id="playerView" class="hidden flex flex-col gap-3 sm:gap-4">
 
-      <!-- Mandatory Player Join Room Gate -->
-      <section id="playerJoinGate" class="gold-panel rounded-3xl p-5 sm:p-7 flex flex-col items-center gap-4 text-center max-w-md mx-auto w-full mt-1">
-        <div class="text-4xl">🎟️</div>
+      <!-- Mandatory Player Join Gate (Name + Room Code) -->
+      <section id="playerJoinGate" class="gold-panel rounded-3xl p-5 sm:p-7 flex flex-col items-center gap-4 text-center">
+        <div class="text-4xl">🎮</div>
         <div>
-          <h2 class="text-xl font-extrabold text-yellow-300">ເຂົ້າຮ່ວມຫ້ອງຫຼິ້ນ</h2>
-          <p class="text-xs text-emerald-100/85 mt-1">
-            ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ກວດສອບລະຫັດຫ້ອງກ່ອນເລີ່ມວາງເດີມພັນ
+          <h2 class="text-lg sm:text-xl font-extrabold text-yellow-300">ເຂົ້າຫ້ອງຫຼິ້ນປູປານ້ຳເຕົ້າ</h2>
+          <p class="text-xs sm:text-sm text-emerald-100/85 mt-1">
+            ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ລະຫັດຫ້ອງກ່ອນເລີ່ມວາງເດີມພັນ
           </p>
         </div>
 
-        <div class="w-full flex flex-col gap-3 text-left">
+        <div class="w-full max-w-sm flex flex-col gap-3 text-left">
           <div class="flex flex-col gap-1">
-            <label for="joinPlayerNameInput" class="text-xs font-bold text-yellow-200">ຊື່ຜູ້ຫຼິ້ນ (Player Name) *</label>
+            <label for="joinPlayerNameInput" class="text-xs font-bold text-yellow-200">ຊື່ຜູ້ຫຼິ້ນ:</label>
             <input id="joinPlayerNameInput" type="text" maxlength="20" placeholder="ຕົວຢ່າງ: ອ້າຍບິກ / ນ້ອງແພັດ"
-              class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none font-bold text-cream" />
+              class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center font-bold text-cream" />
           </div>
-
           <div class="flex flex-col gap-1">
-            <label for="joinRoomCodeInput" class="text-xs font-bold text-yellow-200">ລະຫັດຫ້ອງ (Room Code) *</label>
-            <input id="joinRoomCodeInput" type="text" maxlength="16" placeholder="ຕົວຢ່າງ: LAO88"
+            <label for="joinRoomCodeInput" class="text-xs font-bold text-yellow-200">ລະຫັດຫ້ອງ (Room Code):</label>
+            <input id="joinRoomCodeInput" type="text" maxlength="16" value="LAO88" placeholder="LAO88"
               class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center text-lg font-extrabold tracking-widest text-yellow-300 uppercase" />
           </div>
-
-          <div id="joinErrorMsg" class="hidden text-center text-xs font-bold py-2 px-3 rounded-xl bg-rose-950/90 border border-rose-400 text-rose-200">
-            ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ລະຫັດຫ້ອງໃຫ້ຄົບ
-          </div>
-
-          <button id="joinRoomSubmitBtn" type="button" class="btn-gold py-3 rounded-2xl text-base font-extrabold mt-1">
-            🎮 ເຂົ້າຫ້ອງຫຼິ້ນ
-          </button>
         </div>
+
+        <div id="joinErrorMsg" class="hidden w-full max-w-sm rounded-xl bg-rose-950/90 border border-rose-400 text-rose-200 text-xs font-bold px-3 py-2"></div>
+
+        <button id="joinRoomSubmitBtn" type="button" class="btn-gold w-full max-w-sm py-3 rounded-2xl text-base font-extrabold">
+          🎮 ເຂົ້າຫ້ອງຫຼິ້ນ
+        </button>
       </section>
 
-      <!-- Active Player Game Area (Hidden until Join Gate is completed) -->
+      <!-- Player Game Area (Hidden until joined) -->
       <div id="playerGameArea" class="hidden flex flex-col gap-3 sm:gap-4">
 
-      <!-- Dealer Rotation Tracker (Player View) -->
-      <section class="gold-panel rounded-2xl p-3 flex flex-col gap-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-yellow-200">
-            👑 ເຈົ້າມືປັດຈຸບັນ: <span id="playerCurrentDealerName" class="text-yellow-300">-</span>
-          </span>
-          <span class="px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-sky-400/50 text-sky-200 text-[11px] font-extrabold">
-            ຮອບເຈົ້າມື: <span id="playerDealerTurnProgress">1/10</span>
-          </span>
-        </div>
-        <div class="text-[11px] text-emerald-100/85">
-          <span class="font-bold text-yellow-300">ຄິວຕໍ່ໄປ:</span>
-          <span id="playerNextDealerQueue">ຍັງບໍ່ມີຄິວ...</span>
-        </div>
-      </section>
-
-      <!-- Player Wallet & Name Bar -->
-      <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-yellow-400/20">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-emerald-200/85">ຊື່ຜູ້ຫຼິ້ນ:</span>
-            <button id="editNameBtn" type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-sky-400/50 text-sky-200 text-xs font-extrabold transition">
-              <span id="playerNameDisplay">ຜູ້ຫຼິ້ນ</span>
-              <span class="opacity-80">✏️</span>
-            </button>
+        <!-- Dealer Rotation Info Bar (Player View) -->
+        <section class="gold-panel rounded-2xl p-3 flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-950/90 border border-yellow-400/40 text-yellow-300 text-xs font-extrabold">
+                ຮອບທີ <span id="playerRoundNum">1</span>
+              </span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/25 border border-yellow-300/60 text-yellow-200 text-xs font-extrabold">
+                👑 ເຈົ້າມື: <span id="playerCurrentDealerName">ເຈົ້າມື</span>
+              </span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-950/90 border border-sky-400/50 text-sky-200 text-xs font-extrabold">
+                <span id="playerDealerTurnProgress">1/10</span>
+              </span>
+            </div>
             <button id="leaveRoomBtn" type="button"
-              class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-400/50 text-rose-200 text-[11px] font-bold transition">
-              🚪 ອອກຈາກຫ້ອງ / ປ່ຽນຊື່
+              class="px-2.5 py-1 rounded-lg bg-rose-900/90 hover:bg-rose-800 border border-rose-400/40 text-rose-100 text-[11px] font-bold transition">
+              🚪 ອອກຈາກຫ້ອງ
             </button>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] text-emerald-200/80">ຮອບທີ <b id="playerRoundNum" class="text-yellow-300">1</b></span>
-            <button id="resetGameBtn" type="button"
-              class="px-2.5 py-1 rounded-lg bg-amber-950 hover:bg-amber-900 border border-yellow-400/50 text-yellow-200 text-[11px] font-semibold transition">
-              🔄 ເຕີມເງິນ 1M
-            </button>
+          <div class="text-[11px] text-emerald-100/80">
+            <span class="font-bold text-yellow-300">ຄິວຕໍ່ໄປ:</span>
+            <span id="playerNextDealerQueue">ຍັງບໍ່ມີຄິວຜູ້ຫຼິ້ນ...</span>
           </div>
-        </div>
+        </section>
 
-        <div class="grid grid-cols-3 gap-2 text-center sm:text-left">
-          <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
-            <div class="text-[11px] sm:text-xs text-emerald-200/80">ເງິນຄົງເຫຼືອ</div>
-            <div id="balanceDisplay" class="text-sm sm:text-lg font-extrabold text-yellow-300 leading-tight mt-0.5">1,000,000 ກີບ</div>
-          </div>
-          <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
-            <div class="text-[11px] sm:text-xs text-emerald-200/80">ວາງຮອບນີ້</div>
-            <div id="totalBetDisplay" class="text-sm sm:text-lg font-extrabold text-sky-300 leading-tight mt-0.5">0 ກີບ</div>
-          </div>
-          <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
-            <div class="text-[11px] sm:text-xs text-emerald-200/80">ໄດ້/ເສຍຮອບລ່າສຸດ</div>
-            <div id="lastNetDisplay" class="text-sm sm:text-lg font-extrabold text-emerald-100 leading-tight mt-0.5">0 ກີບ</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Live Dice Tray Synced from Dealer (NO Shake/Reveal buttons) -->
-      <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 text-center">
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <span id="playerPhaseBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border">ເປີດຮັບແທງ</span>
-          <span id="playerPhaseText" class="text-xs sm:text-sm font-bold text-emerald-100">ລໍຖ້າເຈົ້າມືສັ່ນ...</span>
-        </div>
-        <div id="playerDiceResultRow" class="flex items-center justify-center gap-2.5 sm:gap-4 min-h-[60px]">
-          <span class="text-xs text-emerald-200/75 italic">ຜົນ 3 ລູກເຕົ໋າຈະສະແດງທີ່ນີ້ເມື່ອເຈົ້າມືເປີດຖ້ວຍ</span>
-        </div>
-      </section>
-
-      <!-- Mode Toggle + Chips + Action Buttons -->
-      <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
-        <div class="grid grid-cols-2 gap-2 bg-emerald-950/80 p-1 rounded-xl border border-yellow-400/30">
-          <button id="modeSingleBtn" type="button"
-            class="mode-btn active py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold border border-transparent text-emerald-100">
-            ແທງດ່ຽວ (x1–x3)
-          </button>
-          <button id="modeComboBtn" type="button"
-            class="mode-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold border border-transparent text-emerald-100">
-            ແທງຄວບ 2 ຊ່ອງ (x5)
-          </button>
-        </div>
-
-        <div id="comboHelper" class="hidden text-center text-xs sm:text-sm font-bold py-1.5 px-3 rounded-lg bg-sky-900/70 border border-sky-400/50 text-sky-100">
-          ເລືອກສັນຍາລັກທີ 1 ເພື່ອຈັບຄູ່ແທງຄວບ (ຊະນະຮັບ x5)
-        </div>
-
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <span class="text-xs sm:text-sm font-semibold text-yellow-200">ເລືອກລາຄາຊິບ (ກີບ):</span>
+        <!-- Player Profile & Balance Panel -->
+        <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
+              <span class="text-sm sm:text-base font-extrabold text-sky-200">👤 <span id="playerNameDisplay">ຜູ້ຫຼິ້ນ</span></span>
+              <button id="editNameBtn" type="button"
+                class="px-2 py-0.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-yellow-400/40 text-yellow-200 text-[11px] font-semibold transition">
+                ✏️ ປ່ຽນຊື່
+              </button>
+            </div>
+            <button id="resetGameBtn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-amber-600/85 hover:bg-amber-500 border border-yellow-200/60 text-white text-[11px] font-bold transition">
+              🔄 ເຕີມເງິນ 1,000,000
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center sm:text-left">
+            <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-yellow-400/30">
+              <div class="text-[11px] sm:text-xs text-emerald-200/80">ເງິນຄົງເຫຼືອ</div>
+              <div id="balanceDisplay" class="text-sm sm:text-lg font-extrabold text-yellow-300 leading-tight mt-0.5">1,000,000 ກີບ</div>
+            </div>
+            <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-sky-400/30">
+              <div class="text-[11px] sm:text-xs text-emerald-200/80">ຍອດແທງຮອບນີ້</div>
+              <div id="totalBetDisplay" class="text-sm sm:text-lg font-extrabold text-sky-300 leading-tight mt-0.5">0 ກີບ</div>
+            </div>
+            <div class="bg-emerald-950/70 rounded-xl p-2 sm:px-3 border border-emerald-400/30">
+              <div class="text-[11px] sm:text-xs text-emerald-200/80">ໄດ້/ເສຍຮອບລ່າສຸດ</div>
+              <div id="lastNetDisplay" class="text-sm sm:text-lg font-extrabold text-emerald-100 leading-tight mt-0.5">0 ກີບ</div>
+            </div>
+          </div>
+
+          <!-- Live Round Status & Dice Result Preview -->
+          <div class="rounded-xl bg-emerald-950/80 border border-yellow-400/30 p-3 flex flex-col items-center gap-2 text-center">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span id="playerPhaseBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border bg-emerald-600/85 border-emerald-300 text-white">
+                ເປີດຮັບແທງ
+              </span>
+              <span id="playerPhaseText" class="text-xs font-bold text-emerald-100">
+                ວາງເດີມພັນໄດ້ເລີຍ • ລໍຖ້າເຈົ້າມືສັ່ນ...
+              </span>
+            </div>
+            <div id="playerDiceResultRow" class="flex items-center justify-center gap-2 min-h-[40px]">
+              <span class="text-xs text-emerald-200/75 italic">ຜົນ 3 ລູກເຕົ໋າຈະສະແດງທີ່ນີ້ເມື່ອເຈົ້າມືເປີດຖ້ວຍ</span>
+            </div>
+          </div>
+
+          <!-- Bet Mode Switcher & Quick Controls -->
+          <div class="flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="modeSingleBtn" type="button"
+                class="mode-btn active py-2 px-3 rounded-xl border border-yellow-400/40 bg-emerald-950/80 text-emerald-100 text-xs sm:text-sm font-extrabold transition">
+                ແທງດ່ຽວ (x1–x3)
+              </button>
+              <button id="modeComboBtn" type="button"
+                class="mode-btn py-2 px-3 rounded-xl border border-yellow-400/40 bg-emerald-950/80 text-emerald-100 text-xs sm:text-sm font-extrabold transition">
+                ແທງຄວບ 2 ຊ່ອງ (x5)
+              </button>
+            </div>
+            <div id="comboHelper" class="hidden rounded-lg bg-sky-950/85 border border-sky-400/40 text-sky-200 text-xs font-bold px-3 py-1.5 text-center">
+              ເລືອກສັນຍາລັກທີ 1 ເພື່ອຈັບຄູ່ແທງຄວບ (ຊະນະຮັບ x5)
+            </div>
+            <div class="flex items-center justify-end gap-2">
               <button id="repeatBetBtn" type="button"
-                class="px-2.5 py-1 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-emerald-950 text-xs font-extrabold disabled:opacity-40 disabled:cursor-not-allowed transition">
+                class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-400/40 text-emerald-100 text-xs font-bold disabled:opacity-45 disabled:cursor-not-allowed transition" disabled>
                 🔁 ວາງຊ້ຳຮອບກ່ອນ
               </button>
               <button id="clearBetBtn" type="button"
-                class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 border border-rose-300/40 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition">
-                🧹 ລ້າງການວາງ
+                class="px-3 py-1.5 rounded-lg bg-rose-800 hover:bg-rose-700 border border-rose-400/40 text-rose-100 text-xs font-bold disabled:opacity-45 disabled:cursor-not-allowed transition" disabled>
+                🗑️ ລ້າງການວາງ
               </button>
             </div>
           </div>
@@ -674,6 +677,40 @@
       </section>
       </div>
     </main>
+
+    <!-- ===================================== -->
+    <!-- MODAL: Confirm Create New Room & Wipe -->
+    <!-- ===================================== -->
+    <div id="newRoomModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="gold-panel rounded-3xl p-5 sm:p-6 w-full max-w-md flex flex-col gap-3.5 text-center">
+        <div class="text-4xl">⚠️</div>
+        <h3 class="text-lg font-extrabold text-yellow-300">ຢືນຢັນການສ້າງຫ້ອງໃໝ່</h3>
+        <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+          ຂໍ້ມູນຫ້ອງເກົ່າ (<b id="oldRoomLabel" class="text-rose-300">LAO88</b>) ທັງໝົດ ລວມທັງ <b>ຍອດແທງ, ປະຫວັດ, ຕາຕະລາງສະຫຼຸບ, ລາຍຊື່ຜູ້ຫຼິ້ນ ແລະ ຮອບເຈົ້າມື</b> ຈະຖືກລົບລ້າງຖິ້ມໝົດ!
+        </p>
+        <div class="flex flex-col gap-1.5 text-left">
+          <label for="newRoomCodeInput" class="text-xs font-bold text-yellow-200">ລະຫັດຫ້ອງໃໝ່ (ປ່ອຍວ່າງໄດ້ ເພື່ອສຸ່ມອັດຕະໂນມັດ):</label>
+          <div class="flex gap-2">
+            <input id="newRoomCodeInput" type="text" maxlength="16" placeholder="ຕົວຢ່າງ: LAO99"
+              class="flex-1 px-3 py-2 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center font-extrabold tracking-widest text-yellow-300 uppercase" />
+            <button id="autoGenRoomCodeBtn" type="button"
+              class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 border border-yellow-400/40 text-yellow-200 text-xs font-bold shrink-0 transition">
+              🎲 ສຸ່ມ
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mt-1">
+          <button id="cancelNewRoomBtn" type="button"
+            class="py-2.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-400/40 text-emerald-100 font-bold text-sm transition">
+            ຍົກເລີກ
+          </button>
+          <button id="confirmNewRoomBtn" type="button"
+            class="py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 border-2 border-rose-300 text-white font-extrabold text-sm shadow-lg transition">
+            🗑️ ລ້າງ ແລະ ສ້າງໃໝ່
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- ===================================== -->
     <!-- MODAL: Large QR Code for Scanning     -->
@@ -757,6 +794,8 @@
       doc,
       setDoc,
       updateDoc,
+      deleteDoc,
+      getDocs,
       onSnapshot,
       collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -944,13 +983,13 @@
       lastSettlement: null, // { roundNumber, dice, rows: [...], dealerNet }
       lastRotationNotice: '',
       rotationSeq: 0,
+      roomResetAt: 0,
       updatedAt: Date.now()
     };
 
     let allPlayersMap = {}; // playerId -> playerDoc
     let lastSeenRotationSeq = 0;
-
-    // Player local state
+    let lastSeenResetAt = 0;
     let playerName = '';
     let hasJoinedRoom = false;
     let balance = INITIAL_BALANCE;
@@ -1433,6 +1472,24 @@
     function applyRoomState(next) {
       const prevStatus = roomState.status;
       roomState = next;
+
+      // Handle complete room reset broadcast from dealer
+      if ((next.roomResetAt || 0) > lastSeenResetAt) {
+        const isInitialLoad = lastSeenResetAt === 0;
+        lastSeenResetAt = next.roomResetAt || 0;
+        if (!isInitialLoad) {
+          initEmptyBets();
+          balance = INITIAL_BALANCE;
+          lastNet = 0;
+          lastPaidRound = 0;
+          lastRoundSingle = null;
+          lastRoundCombo = null;
+          lastComboResult = [];
+          lastMatchCounts = {};
+          allPlayersMap = {};
+          showToast('🆕 ສ້າງຫ້ອງໃໝ່ແລ້ວ! ຂໍ້ມູນເກົ່າຖືກລົບລ້າງໝົດແລ້ວ');
+        }
+      }
 
       // Notify on dealer rotation
       if ((next.rotationSeq || 0) > lastSeenRotationSeq) {
@@ -2311,9 +2368,127 @@
     // Dealer QR Code Controls
     const dealerRoomCodeInput = document.getElementById('dealerRoomCodeInput');
     const qrModal = document.getElementById('qrModal');
+    const newRoomModal = document.getElementById('newRoomModal');
+    const newRoomCodeInput = document.getElementById('newRoomCodeInput');
+    const oldRoomLabel = document.getElementById('oldRoomLabel');
+
+    function generateRandomRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'LAO';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    async function wipeAndCreateNewRoom(oldRoomId, targetRoomId) {
+      const cleanOld = sanitizeRoomId(oldRoomId);
+      const cleanNew = sanitizeRoomId(targetRoomId || generateRandomRoomCode());
+      const resetTs = Date.now();
+
+      // 1. Delete old room data from Firestore (players subcollection + room state doc)
+      if (mode === 'firebase' && db && auth?.currentUser) {
+        try {
+          const oldPlayersCol = collection(db, 'artifacts', appId, 'public', 'data', `players_${cleanOld}`);
+          const snap = await getDocs(oldPlayersCol);
+          const deleteOps = [];
+          snap.forEach(d => {
+            deleteOps.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `players_${cleanOld}`, d.id)));
+          });
+          await Promise.all(deleteOps);
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `rooms_${cleanOld}`, 'state'));
+        } catch (err) {
+          console.warn('Error deleting old room from Firestore:', err);
+        }
+      }
+
+      // 2. Clear old room entries from localStorage
+      try {
+        localStorage.removeItem(`ppnt_fb_room_${cleanOld}`);
+        localStorage.removeItem(`ppnt_fb_players_${cleanOld}`);
+        localStorage.removeItem(`ppnt_fb_room_${cleanNew}`);
+        localStorage.removeItem(`ppnt_fb_players_${cleanNew}`);
+      } catch {}
+
+      // 3. Notify any connected tabs on old room via BroadcastChannel
+      const cleanState = {
+        status: 'betting',
+        roundNumber: 1,
+        dice: ['tiger', 'gourd', 'crab'],
+        autoReveal: autoRevealToggle.checked,
+        lidClosed: false,
+        history: [],
+        turnOrder: [],
+        dealerId: userId,
+        dealerName: playerName || 'ເຈົ້າມື',
+        dealerRoundsCount: 1,
+        lastSettlement: null,
+        lastRotationNotice: '',
+        rotationSeq: 0,
+        roomResetAt: resetTs,
+        updatedAt: resetTs
+      };
+      if (bc) {
+        bc.postMessage({ type: 'ROOM', room: cleanOld, payload: cleanState });
+        bc.postMessage({ type: 'PLAYERS', room: cleanOld, payload: {} });
+      }
+
+      // 4. Switch to new room and reset all in-memory state
+      currentRoom = cleanNew;
+      dealerRoomCodeInput.value = currentRoom;
+      roomCodeInput.value = currentRoom;
+      roomBadge.textContent = `ຫ້ອງ: ${currentRoom}`;
+      allPlayersMap = {};
+      initEmptyBets();
+      balance = INITIAL_BALANCE;
+      lastNet = 0;
+      lastPaidRound = 0;
+      lastRoundSingle = null;
+      lastRoundCombo = null;
+      lastComboResult = [];
+      lastMatchCounts = {};
+      lastSeenResetAt = resetTs;
+      roomState = cleanState;
+
+      safeUpdateUrl('dealer', currentRoom);
+      updateDealerQrCode();
+
+      if (mode === 'firebase') subscribeToRoomFirebase();
+      else subscribeToRoomFallback();
+
+      await writeRoomState(cleanState);
+      renderDealerUI();
+      showToast('🆕 ສ້າງຫ້ອງໃໝ່ແລ້ວ! ຂໍ້ມູນເກົ່າຖືກລົບລ້າງໝົດແລ້ວ');
+    }
 
     dealerRoomCodeInput.addEventListener('input', () => {
       dealerRoomCodeInput.value = dealerRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    });
+
+    newRoomCodeInput.addEventListener('input', () => {
+      newRoomCodeInput.value = newRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    });
+
+    document.getElementById('dealerNewRoomBtn').addEventListener('click', () => {
+      oldRoomLabel.textContent = currentRoom;
+      newRoomCodeInput.value = generateRandomRoomCode();
+      newRoomModal.classList.remove('hidden');
+    });
+
+    document.getElementById('autoGenRoomCodeBtn').addEventListener('click', () => {
+      newRoomCodeInput.value = generateRandomRoomCode();
+      playChipSound();
+    });
+
+    document.getElementById('cancelNewRoomBtn').addEventListener('click', () => {
+      newRoomModal.classList.add('hidden');
+    });
+
+    document.getElementById('confirmNewRoomBtn').addEventListener('click', async () => {
+      const targetCode = newRoomCodeInput.value.trim() || generateRandomRoomCode();
+      newRoomModal.classList.add('hidden');
+      playChipSound();
+      await wipeAndCreateNewRoom(currentRoom, targetCode);
     });
 
     document.getElementById('dealerUpdateRoomBtn').addEventListener('click', () => {
