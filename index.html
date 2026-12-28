@@ -689,16 +689,22 @@
           ຂໍ້ມູນຫ້ອງເກົ່າ (<b id="oldRoomLabel" class="text-rose-300">LAO88</b>) ທັງໝົດ ລວມທັງ <b>ຍອດແທງ, ປະຫວັດ, ຕາຕະລາງສະຫຼຸບ, ລາຍຊື່ຜູ້ຫຼິ້ນ ແລະ ຮອບເຈົ້າມື</b> ຈະຖືກລົບລ້າງຖິ້ມໝົດ!
         </p>
         <div class="flex flex-col gap-1.5 text-left">
-          <label for="newRoomCodeInput" class="text-xs font-bold text-yellow-200">ລະຫັດຫ້ອງໃໝ່ (ປ່ອຍວ່າງໄດ້ ເພື່ອສຸ່ມອັດຕະໂນມັດ):</label>
+          <label for="firstDealerNameInput" class="text-xs font-bold text-yellow-200">ຊື່ເຈົ້າມືຜູ້ທຳອິດ (ຈະໃຊ້ຊື່ນີ້ຕອນສະຫຼັບເປັນຜູ້ຫຼິ້ນ):</label>
+          <input id="firstDealerNameInput" type="text" maxlength="20" placeholder="ປ້ອນຊື່ຂອງທ່ານ..."
+            class="w-full px-3 py-2 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center font-bold text-cream" />
+        </div>
+        <div class="flex flex-col gap-1.5 text-left">
+          <label for="newRoomCodeInput" class="text-xs font-bold text-yellow-200">ລະຫັດຫ້ອງໃໝ່ (ຕົວເລກ 6 ໂຕບໍ່ຊ້ຳກັນ):</label>
           <div class="flex gap-2">
-            <input id="newRoomCodeInput" type="text" maxlength="16" placeholder="ຕົວຢ່າງ: LAO99"
+            <input id="newRoomCodeInput" type="text" maxlength="16" placeholder="ຕົວຢ່າງ: 482915"
               class="flex-1 px-3 py-2 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center font-extrabold tracking-widest text-yellow-300 uppercase" />
             <button id="autoGenRoomCodeBtn" type="button"
               class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 border border-yellow-400/40 text-yellow-200 text-xs font-bold shrink-0 transition">
-              🎲 ສຸ່ມ
+              🎲 ສຸ່ມລະຫັດ 6 ໂຕ
             </button>
           </div>
         </div>
+        <div id="newRoomErrorMsg" class="hidden w-full rounded-xl bg-rose-950/90 border border-rose-400 text-rose-200 text-xs font-bold px-3 py-2"></div>
         <div class="grid grid-cols-2 gap-2.5 mt-1">
           <button id="cancelNewRoomBtn" type="button"
             class="py-2.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-400/40 text-emerald-100 font-bold text-sm transition">
@@ -1312,6 +1318,22 @@
     }
 
     function openPlayerJoinGate() {
+      // If dealer already entered their name, seamlessly enter as player with that same name
+      if (playerName && currentRoom) {
+        hasJoinedRoom = true;
+        roomCodeInput.value = currentRoom;
+        roomBadge.textContent = `ຫ້ອງ: ${currentRoom}`;
+        playerNameDisplay.textContent = playerName;
+        playerJoinGate.classList.add('hidden');
+        playerGameArea.classList.remove('hidden');
+        if (mode === 'firebase') subscribeToRoomFirebase();
+        else subscribeToRoomFallback();
+        const updatedOrder = ensureInTurnOrder(userId, playerName);
+        writeRoomState({ turnOrder: updatedOrder });
+        writePlayerState();
+        applyRoomState(roomState);
+        return;
+      }
       hasJoinedRoom = false;
       joinErrorMsg.classList.add('hidden');
       joinPlayerNameInput.value = playerName || '';
@@ -1335,6 +1357,9 @@
         else subscribeToRoomFallback();
         updateDealerQrCode();
         applyRoomState(roomState);
+        if (!roomState.dealerName && !playerName) {
+          openNewRoomModal();
+        }
       } else {
         openPlayerJoinGate();
       }
@@ -2387,23 +2412,61 @@
     const dealerRoomCodeInput = document.getElementById('dealerRoomCodeInput');
     const qrModal = document.getElementById('qrModal');
     const newRoomModal = document.getElementById('newRoomModal');
+    const firstDealerNameInput = document.getElementById('firstDealerNameInput');
     const newRoomCodeInput = document.getElementById('newRoomCodeInput');
+    const newRoomErrorMsg = document.getElementById('newRoomErrorMsg');
     const oldRoomLabel = document.getElementById('oldRoomLabel');
+    const USED_ROOMS_KEY = 'ppnt_used_room_codes_v1';
 
-    function generateRandomRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = 'LAO';
-      for (let i = 0; i < 4; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
+    function generateUnique6DigitRoomCode() {
+      let used = [];
+      try {
+        const raw = localStorage.getItem(USED_ROOMS_KEY);
+        if (raw) used = JSON.parse(raw) || [];
+      } catch {}
+
+      let code = '';
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const digits = ['0','1','2','3','4','5','6','7','8','9'];
+        for (let i = digits.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [digits[i], digits[j]] = [digits[j], digits[i]];
+        }
+        code = digits.slice(0, 6).join('');
+        if (!used.includes(code) && code !== currentRoom) break;
       }
+
+      used.push(code);
+      if (used.length > 50) used = used.slice(-50);
+      try { localStorage.setItem(USED_ROOMS_KEY, JSON.stringify(used)); } catch {}
       return code;
     }
 
-    async function wipeAndCreateNewRoom(oldRoomId, targetRoomId) {
+    function openNewRoomModal() {
+      oldRoomLabel.textContent = currentRoom;
+      firstDealerNameInput.value = playerName || '';
+      newRoomCodeInput.value = generateUnique6DigitRoomCode();
+      newRoomErrorMsg.classList.add('hidden');
+      newRoomModal.classList.remove('hidden');
+      setTimeout(() => {
+        if (!firstDealerNameInput.value) firstDealerNameInput.focus();
+      }, 100);
+    }
+
+    async function wipeAndCreateNewRoom(oldRoomId, targetRoomId, firstDealerName) {
       const cleanOld = sanitizeRoomId(oldRoomId);
-      const cleanNew = sanitizeRoomId(targetRoomId || generateRandomRoomCode());
+      const cleanNew = sanitizeRoomId(targetRoomId || generateUnique6DigitRoomCode());
+      const cleanDealerName = (firstDealerName || '').trim().slice(0, 20);
       const freshState = createFreshRoomState(cleanNew);
+      freshState.dealerId = userId;
+      freshState.dealerName = cleanDealerName;
+      freshState.turnOrder = [{ id: userId, name: cleanDealerName, joinedAt: Date.now() }];
       const resetTs = freshState.roomResetAt;
+
+      // Save first dealer name so role switching to Player reuses it automatically
+      playerName = cleanDealerName;
+      try { localStorage.setItem('ppnt_last_player_name', playerName); } catch {}
+      playerNameDisplay.textContent = playerName;
 
       // 1. Unsubscribe old Firestore listeners and rebind BroadcastChannel FIRST
       cleanupListeners();
@@ -2479,6 +2542,30 @@
       // 6. Hard overwrite room state in Firestore (NO merge) or persist to localStorage
       await writeRoomState(freshState, true);
 
+      // Register first dealer as a player doc in the new room with 1,000,000 Kip
+      const firstPlayerDoc = {
+        playerName: cleanDealerName,
+        balance: INITIAL_BALANCE,
+        singleBets: Object.fromEntries(SYMBOLS.map(s => [s.id, 0])),
+        comboBets: [],
+        totalBet: 0,
+        lastResult: 0,
+        lastPayout: 0,
+        lastPaidRound: 0,
+        updatedAt: Date.now()
+      };
+      allPlayersMap[userId] = firstPlayerDoc;
+      if (mode === 'firebase' && db && auth?.currentUser) {
+        try {
+          await setDoc(getPlayerDocRef(userId), firstPlayerDoc, { merge: true });
+        } catch (err) {
+          console.warn('Failed to register first dealer doc:', err);
+        }
+      } else {
+        try { localStorage.setItem(getLocalPlayersKey(), JSON.stringify(allPlayersMap)); } catch {}
+        if (bc) bc.postMessage({ type: 'PLAYERS', room: currentRoom, payload: allPlayersMap });
+      }
+
       // 7. Re-subscribe to fresh room listeners
       if (mode === 'firebase') subscribeToRoomFirebase();
       else subscribeToRoomFallback();
@@ -2486,16 +2573,47 @@
       // 8. Explicitly re-render UI to guaranteed clean state
       dealerRoundNum.textContent = '1';
       dealerTurnProgress.textContent = '1/10';
-      dealerNextQueue.textContent = 'ຍັງບໍ່ມີຜູ້ຫຼິ້ນ';
+      dealerNextQueue.textContent = `${cleanDealerName} (ມີຜູ້ຫຼິ້ນ 1 ຄົນ)`;
       dealerHistoryCount.textContent = '0 ຮອບ';
       dealerHistoryList.innerHTML = '<span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການອອກ...</span>';
       dealerSettlementCard.classList.add('hidden');
       renderDealerUI();
-      showToast('🆕 ສ້າງຫ້ອງໃໝ່ແລ້ວ! ຂໍ້ມູນເກົ່າຖືກລົບລ້າງໝົດແລ້ວ');
+      showToast(`🆕 ສ້າງຫ້ອງ ${cleanNew} ແລ້ວ! ເຈົ້າມື: ${cleanDealerName}`);
     }
 
     dealerRoomCodeInput.addEventListener('input', () => {
       dealerRoomCodeInput.value = dealerRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    });
+
+    newRoomCodeInput.addEventListener('input', () => {
+      newRoomCodeInput.value = newRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    });
+
+    document.getElementById('dealerNewRoomBtn').addEventListener('click', openNewRoomModal);
+
+    document.getElementById('autoGenRoomCodeBtn').addEventListener('click', () => {
+      newRoomCodeInput.value = generateUnique6DigitRoomCode();
+      playChipSound();
+    });
+
+    document.getElementById('cancelNewRoomBtn').addEventListener('click', () => {
+      newRoomModal.classList.add('hidden');
+    });
+
+    document.getElementById('confirmNewRoomBtn').addEventListener('click', async () => {
+      const dealerNameVal = firstDealerNameInput.value.trim();
+      if (!dealerNameVal) {
+        newRoomErrorMsg.textContent = 'ກະລຸນາໃສ່ຊື່ເຈົ້າມືຜູ້ທຳອິດກ່ອນສ້າງຫ້ອງ';
+        newRoomErrorMsg.classList.remove('hidden');
+        firstDealerNameInput.focus();
+        playLoseSound();
+        return;
+      }
+      newRoomErrorMsg.classList.add('hidden');
+      const targetCode = newRoomCodeInput.value.trim() || generateUnique6DigitRoomCode();
+      newRoomModal.classList.add('hidden');
+      playChipSound();
+      await wipeAndCreateNewRoom(currentRoom, targetCode, dealerNameVal);
     });
 
     newRoomCodeInput.addEventListener('input', () => {
