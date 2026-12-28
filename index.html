@@ -8,6 +8,9 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
+  <!-- QRCode.js CDN (with fallback to qrserver API if blocked) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <!-- Google Font: Noto Sans Lao -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -374,6 +377,45 @@
         </div>
       </section>
 
+      <!-- QR Code Room Join Card (Dealer View) -->
+      <section class="gold-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex-1 flex flex-col gap-2.5 text-center sm:text-left w-full">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-yellow-300">📱 QR Code ສຳລັບຜູ້ຫຼິ້ນສະແກນເຂົ້າຫ້ອງ</h2>
+            <p class="text-xs text-emerald-100/85 mt-0.5">
+              ໃຫ້ໝູ່ເປີດກ້ອງມືຖືສະແກນ QR Code ນີ້ ເພື່ອເຂົ້າຫ້ອງວາງເດີມພັນທັນທີ
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <label for="dealerRoomCodeInput" class="text-xs font-bold text-yellow-200 shrink-0">ລະຫັດຫ້ອງ:</label>
+            <input id="dealerRoomCodeInput" type="text" maxlength="16" value="LAO88" placeholder="LAO88"
+              class="w-full sm:w-40 px-3 py-1.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center font-extrabold tracking-widest text-yellow-300 uppercase text-sm" />
+            <button id="dealerUpdateRoomBtn" type="button"
+              class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-300/50 text-white text-xs font-bold transition shrink-0">
+              🔄 ອັບເດດ QR
+            </button>
+          </div>
+          <div class="text-[11px] text-emerald-200/80 break-all bg-emerald-950/70 rounded-xl px-3 py-1.5 border border-yellow-400/20">
+            ລິ້ງ: <span id="dealerJoinUrlPreview" class="text-sky-300 font-semibold"></span>
+          </div>
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+            <button id="dealerCopyJoinUrlBtn" type="button"
+              class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 border border-sky-300/50 text-white text-xs font-extrabold transition">
+              📋 ຄັດລອກລິ້ງຜູ້ຫຼິ້ນ
+            </button>
+            <button id="dealerExpandQrBtn" type="button"
+              class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 border border-yellow-200/70 text-white text-xs font-extrabold transition">
+              🔍 ຂະຫຍາຍ QR Code
+            </button>
+          </div>
+        </div>
+
+        <div class="shrink-0 bg-white p-3 rounded-2xl border-4 border-yellow-400 shadow-xl flex flex-col items-center gap-1">
+          <div id="dealerQrContainer" class="w-36 h-36 flex items-center justify-center overflow-hidden"></div>
+          <span id="dealerQrRoomLabel" class="text-xs font-extrabold text-emerald-950 tracking-widest">LAO88</span>
+        </div>
+      </section>
+
       <!-- Dealer History (Last 12 rounds) -->
       <section class="gold-panel rounded-2xl p-3 sm:p-4">
         <div class="flex items-center justify-between mb-2">
@@ -391,15 +433,55 @@
     <!-- ===================================== -->
     <main id="playerView" class="hidden flex flex-col gap-3 sm:gap-4">
 
+      <!-- Mandatory Player Join Room Gate -->
+      <section id="playerJoinGate" class="gold-panel rounded-3xl p-5 sm:p-7 flex flex-col items-center gap-4 text-center max-w-md mx-auto w-full mt-1">
+        <div class="text-4xl">🎟️</div>
+        <div>
+          <h2 class="text-xl font-extrabold text-yellow-300">ເຂົ້າຮ່ວມຫ້ອງຫຼິ້ນ</h2>
+          <p class="text-xs text-emerald-100/85 mt-1">
+            ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ກວດສອບລະຫັດຫ້ອງກ່ອນເລີ່ມວາງເດີມພັນ
+          </p>
+        </div>
+
+        <div class="w-full flex flex-col gap-3 text-left">
+          <div class="flex flex-col gap-1">
+            <label for="joinPlayerNameInput" class="text-xs font-bold text-yellow-200">ຊື່ຜູ້ຫຼິ້ນ (Player Name) *</label>
+            <input id="joinPlayerNameInput" type="text" maxlength="20" placeholder="ຕົວຢ່າງ: ອ້າຍບິກ / ນ້ອງແພັດ"
+              class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none font-bold text-cream" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="joinRoomCodeInput" class="text-xs font-bold text-yellow-200">ລະຫັດຫ້ອງ (Room Code) *</label>
+            <input id="joinRoomCodeInput" type="text" maxlength="16" placeholder="ຕົວຢ່າງ: LAO88"
+              class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center text-lg font-extrabold tracking-widest text-yellow-300 uppercase" />
+          </div>
+
+          <div id="joinErrorMsg" class="hidden text-center text-xs font-bold py-2 px-3 rounded-xl bg-rose-950/90 border border-rose-400 text-rose-200">
+            ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ລະຫັດຫ້ອງໃຫ້ຄົບ
+          </div>
+
+          <button id="joinRoomSubmitBtn" type="button" class="btn-gold py-3 rounded-2xl text-base font-extrabold mt-1">
+            🎮 ເຂົ້າຫ້ອງຫຼິ້ນ
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Player Game Area (Hidden until Join Gate is completed) -->
+      <div id="playerGameArea" class="hidden flex flex-col gap-3 sm:gap-4">
+
       <!-- Player Wallet & Name Bar -->
       <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-yellow-400/20">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs text-emerald-200/85">ຊື່ຜູ້ຫຼິ້ນ:</span>
             <button id="editNameBtn" type="button"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-sky-400/50 text-sky-200 text-xs font-extrabold transition">
               <span id="playerNameDisplay">ຜູ້ຫຼິ້ນ</span>
               <span class="opacity-80">✏️</span>
+            </button>
+            <button id="leaveRoomBtn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-400/50 text-rose-200 text-[11px] font-bold transition">
+              🚪 ອອກຈາກຫ້ອງ / ປ່ຽນຊື່
             </button>
           </div>
           <div class="flex items-center gap-2">
@@ -521,7 +603,38 @@
           <span class="text-xs text-emerald-200/60 italic">ຍັງບໍ່ມີປະຫວັດການສັ່ນ...</span>
         </div>
       </section>
+      </div>
     </main>
+
+    <!-- ===================================== -->
+    <!-- MODAL: Large QR Code for Scanning     -->
+    <!-- ===================================== -->
+    <div id="qrModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="gold-panel rounded-3xl p-6 w-full max-w-sm flex flex-col items-center gap-4 text-center">
+        <div class="w-full flex items-center justify-between border-b border-yellow-400/30 pb-2">
+          <h3 class="text-base sm:text-lg font-extrabold text-yellow-300">📲 ສະແກນ QR ເພື່ອເຂົ້າຫຼິ້ນ</h3>
+          <button id="closeQrModalBtn" type="button" class="text-yellow-200 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border-4 border-yellow-400 shadow-2xl flex flex-col items-center gap-2">
+          <div id="modalQrContainer" class="w-60 h-60 flex items-center justify-center overflow-hidden"></div>
+          <div class="text-emerald-950 font-extrabold text-lg tracking-widest">
+            ຫ້ອງ: <span id="modalQrRoomLabel">LAO88</span>
+          </div>
+        </div>
+        <p class="text-xs text-emerald-100/85">
+          ເປີດກ້ອງມືຖືແລ້ວສະແກນ ເພື່ອເຂົ້າໜ້າຜູ້ຫຼິ້ນໂດຍອັດຕະໂນມັດ
+        </p>
+        <div class="w-full grid grid-cols-2 gap-2">
+          <button id="modalCopyJoinUrlBtn" type="button"
+            class="py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 border border-sky-300/50 text-white text-xs font-extrabold transition">
+            📋 ຄັດລອກລິ້ງ
+          </button>
+          <button id="closeQrModalBtnBottom" type="button" class="btn-gold py-2.5 rounded-xl font-extrabold text-xs">
+            ປິດໜ້າຕ່າງ
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- ===================================== -->
     <!-- MODAL: Player Name Input              -->
@@ -754,6 +867,7 @@
 
     // Player local state
     let playerName = '';
+    let hasJoinedRoom = false;
     let balance = INITIAL_BALANCE;
     let lastNet = 0;
     let lastPaidRound = 0;
@@ -997,6 +1111,11 @@
     const rolePickerScreen = document.getElementById('rolePickerScreen');
     const dealerView = document.getElementById('dealerView');
     const playerView = document.getElementById('playerView');
+    const playerJoinGate = document.getElementById('playerJoinGate');
+    const playerGameArea = document.getElementById('playerGameArea');
+    const joinPlayerNameInput = document.getElementById('joinPlayerNameInput');
+    const joinRoomCodeInput = document.getElementById('joinRoomCodeInput');
+    const joinErrorMsg = document.getElementById('joinErrorMsg');
     const topControlsBar = document.getElementById('topControlsBar');
     const roomBadge = document.getElementById('roomBadge');
     const roleBadge = document.getElementById('roleBadge');
@@ -1004,26 +1123,82 @@
     const playerNameInput = document.getElementById('playerNameInput');
     const playerNameDisplay = document.getElementById('playerNameDisplay');
 
+    // Load previously saved player name (still require clicking Join to confirm)
+    try {
+      const savedName = localStorage.getItem('ppnt_last_player_name');
+      if (savedName) playerName = savedName;
+    } catch {}
+
+    function renderQrInto(container, text, size) {
+      if (!container) return;
+      container.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(container, {
+            text,
+            width: size,
+            height: size,
+            colorDark: '#022c22',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          return;
+        } catch (err) {
+          console.warn('QRCode.js failed, using fallback API:', err);
+        }
+      }
+      const img = document.createElement('img');
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+      img.alt = 'QR Code';
+      img.width = size;
+      img.height = size;
+      img.className = 'w-full h-full object-contain rounded';
+      container.appendChild(img);
+    }
+
+    function updateDealerQrCode() {
+      const joinUrl = buildRoleUrl('player');
+      const urlPreview = document.getElementById('dealerJoinUrlPreview');
+      const qrLabel = document.getElementById('dealerQrRoomLabel');
+      const modalLabel = document.getElementById('modalQrRoomLabel');
+      const dealerRoomInput = document.getElementById('dealerRoomCodeInput');
+
+      if (urlPreview) urlPreview.textContent = joinUrl;
+      if (qrLabel) qrLabel.textContent = currentRoom;
+      if (modalLabel) modalLabel.textContent = currentRoom;
+      if (dealerRoomInput && document.activeElement !== dealerRoomInput) {
+        dealerRoomInput.value = currentRoom;
+      }
+      renderQrInto(document.getElementById('dealerQrContainer'), joinUrl, 140);
+    }
+
+    function openPlayerJoinGate() {
+      hasJoinedRoom = false;
+      joinErrorMsg.classList.add('hidden');
+      joinPlayerNameInput.value = playerName || '';
+      joinRoomCodeInput.value = currentRoom;
+      playerJoinGate.classList.remove('hidden');
+      playerGameArea.classList.add('hidden');
+      setTimeout(() => {
+        if (!joinPlayerNameInput.value) joinPlayerNameInput.focus();
+        else joinRoomCodeInput.focus();
+      }, 100);
+    }
+
     function enterRole(role) {
       currentRoom = sanitizeRoomId(roomCodeInput.value || currentRoom);
       currentRole = role;
       safeUpdateUrl(role, currentRoom);
       renderRoleScreen();
 
-      if (mode === 'firebase') {
-        subscribeToRoomFirebase();
+      if (role === 'dealer') {
+        if (mode === 'firebase') subscribeToRoomFirebase();
+        else subscribeToRoomFallback();
+        updateDealerQrCode();
+        applyRoomState(roomState);
       } else {
-        subscribeToRoomFallback();
+        openPlayerJoinGate();
       }
-
-      if (role === 'player' && !playerName) {
-        nameModal.classList.remove('hidden');
-        setTimeout(() => playerNameInput.focus(), 100);
-      } else if (role === 'player') {
-        writePlayerState();
-      }
-
-      applyRoomState(roomState);
     }
 
     function renderRoleScreen() {
@@ -1046,11 +1221,19 @@
         dealerView.classList.remove('hidden');
         roleBadge.textContent = '👑 ເຈົ້າມື (Dealer)';
         roleBadge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold border bg-amber-500/25 border-yellow-300 text-yellow-200';
+        updateDealerQrCode();
       } else {
         playerView.classList.remove('hidden');
         roleBadge.textContent = '🎮 ຜູ້ຫຼິ້ນ (Player)';
         roleBadge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold border bg-sky-500/25 border-sky-300 text-sky-200';
         playerNameDisplay.textContent = playerName || 'ຜູ້ຫຼິ້ນ';
+        if (hasJoinedRoom) {
+          playerJoinGate.classList.add('hidden');
+          playerGameArea.classList.remove('hidden');
+        } else {
+          playerJoinGate.classList.remove('hidden');
+          playerGameArea.classList.add('hidden');
+        }
       }
     }
 
@@ -1063,7 +1246,7 @@
 
       if (currentRole === 'dealer') {
         renderDealerUI();
-      } else if (currentRole === 'player') {
+      } else if (currentRole === 'player' && hasJoinedRoom) {
         if (next.status === 'revealed' && lastPaidRound !== next.roundNumber) {
           settlePlayerRound(next.dice, next.roundNumber);
         } else if (next.status === 'betting' && prevStatus === 'revealed') {
@@ -1744,10 +1927,86 @@
     document.getElementById('saveNameBtn').addEventListener('click', () => {
       const val = playerNameInput.value.trim();
       playerName = val || 'ຜູ້ຫຼິ້ນ';
+      try { localStorage.setItem('ppnt_last_player_name', playerName); } catch {}
       playerNameDisplay.textContent = playerName;
       nameModal.classList.add('hidden');
-      writePlayerState();
+      if (hasJoinedRoom) writePlayerState();
     });
+
+    // Mandatory Join Room Gate handlers
+    joinRoomCodeInput.addEventListener('input', () => {
+      joinRoomCodeInput.value = joinRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    });
+
+    document.getElementById('joinRoomSubmitBtn').addEventListener('click', () => {
+      const nameVal = joinPlayerNameInput.value.trim();
+      const rawRoom = joinRoomCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!nameVal || !rawRoom) {
+        joinErrorMsg.textContent = 'ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ລະຫັດຫ້ອງໃຫ້ຄົບ';
+        joinErrorMsg.classList.remove('hidden');
+        playLoseSound();
+        return;
+      }
+
+      joinErrorMsg.classList.add('hidden');
+      playerName = nameVal.slice(0, 20);
+      currentRoom = rawRoom.slice(0, 16);
+      try { localStorage.setItem('ppnt_last_player_name', playerName); } catch {}
+      hasJoinedRoom = true;
+      roomCodeInput.value = currentRoom;
+      roomBadge.textContent = `ຫ້ອງ: ${currentRoom}`;
+      playerNameDisplay.textContent = playerName;
+      safeUpdateUrl('player', currentRoom);
+
+      playerJoinGate.classList.add('hidden');
+      playerGameArea.classList.remove('hidden');
+      playChipSound();
+
+      if (mode === 'firebase') subscribeToRoomFirebase();
+      else subscribeToRoomFallback();
+      writePlayerState();
+      applyRoomState(roomState);
+      showToast(`✅ ເຂົ້າຫ້ອງ ${currentRoom} ແລ້ວ!`);
+    });
+
+    document.getElementById('leaveRoomBtn').addEventListener('click', () => {
+      playChipSound();
+      openPlayerJoinGate();
+    });
+
+    // Dealer QR Code Controls
+    const dealerRoomCodeInput = document.getElementById('dealerRoomCodeInput');
+    const qrModal = document.getElementById('qrModal');
+
+    dealerRoomCodeInput.addEventListener('input', () => {
+      dealerRoomCodeInput.value = dealerRoomCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    });
+
+    document.getElementById('dealerUpdateRoomBtn').addEventListener('click', () => {
+      const nextRoom = sanitizeRoomId(dealerRoomCodeInput.value);
+      currentRoom = nextRoom;
+      dealerRoomCodeInput.value = currentRoom;
+      roomCodeInput.value = currentRoom;
+      roomBadge.textContent = `ຫ້ອງ: ${currentRoom}`;
+      safeUpdateUrl('dealer', currentRoom);
+      updateDealerQrCode();
+      if (mode === 'firebase') subscribeToRoomFirebase();
+      else subscribeToRoomFallback();
+      showToast(`✅ ອັບເດດຫ້ອງເປັນ ${currentRoom} ແລ້ວ`);
+    });
+
+    document.getElementById('dealerCopyJoinUrlBtn').addEventListener('click', () => copyText(buildRoleUrl('player')));
+    document.getElementById('modalCopyJoinUrlBtn').addEventListener('click', () => copyText(buildRoleUrl('player')));
+
+    document.getElementById('dealerExpandQrBtn').addEventListener('click', () => {
+      const joinUrl = buildRoleUrl('player');
+      document.getElementById('modalQrRoomLabel').textContent = currentRoom;
+      renderQrInto(document.getElementById('modalQrContainer'), joinUrl, 232);
+      qrModal.classList.remove('hidden');
+    });
+
+    document.getElementById('closeQrModalBtn').addEventListener('click', () => qrModal.classList.add('hidden'));
+    document.getElementById('closeQrModalBtnBottom').addEventListener('click', () => qrModal.classList.add('hidden'));
 
     // Help Modal
     const helpModal = document.getElementById('helpModal');
@@ -1776,10 +2035,14 @@
     // Initial Boot
     renderRoleScreen();
     initFirebase().then(() => {
-      if (currentRole === 'player' && !playerName) {
-        nameModal.classList.remove('hidden');
+      if (currentRole === 'player' && !hasJoinedRoom) {
+        openPlayerJoinGate();
+      } else if (currentRole === 'dealer') {
+        updateDealerQrCode();
+        applyRoomState(roomState);
+      } else {
+        applyRoomState(roomState);
       }
-      applyRoomState(roomState);
     });
   </script>
 </body>
