@@ -1450,7 +1450,6 @@
       });
     }
 
-    async function handleRollDice() {
       let isWheelSpinning = false;
     let currentWheelAngle = 0;
     let currentWheelOrder = [...SYMBOLS];
@@ -1641,7 +1640,6 @@
         await writeRoomState({ ...roomState, phase: 'closed', dice: results });
         showToast('🎡 ໝຸນຄົບ 3 ຄັ້ງແລ້ວ! ກົດ "ເປີດຖ້ວຍ" ເພື່ອສະຫຼຸບຍອດ', 'success');
       }
-    }
     }
 
     async function rotateDealerNow(isAuto = false) {
