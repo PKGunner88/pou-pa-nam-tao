@@ -1064,6 +1064,8 @@
         lidClosed: false,
         history: [],
         turnOrder: [],
+        hostDealerId: null,
+        hostDealerName: '',
         dealerId: null,
         dealerName: '',
         dealerRoundsCount: 1,
@@ -1313,14 +1315,108 @@
     // ==============================================
     // 4. Phase, Rotation & Settlement Helpers
     // ==============================================
-    function getPhaseInfo(status) {
-      switch (status) {
-        case 'betting':  return { text: 'ເປີດຮັບແທງ', cls: 'bg-emerald-600/85 border-emerald-300 text-white' };
-        case 'locked':   return { text: 'ປິດຮັບແທງແລ້ວ', cls: 'bg-amber-600/90 border-yellow-200 text-white' };
-        case 'rolling':  return { text: 'ກຳລັງສັ່ນລູກເຕົ໋າ...', cls: 'bg-rose-600/90 border-rose-200 text-white' };
-        case 'revealed': return { text: 'ຜົນອອກແລ້ວ!', cls: 'bg-yellow-400 border-yellow-100 text-emerald-950' };
-        default:         return { text: 'ເປີດຮັບແທງ', cls: 'bg-emerald-600/85 border-emerald-300 text-white' };
+    function ensureHostInTurnOrder(state) {
+      if (!state) return [];
+      const rawOrder = Array.isArray(state.turnOrder) ? state.turnOrder : [];
+      const seen = new Set();
+      const order = [];
+
+      // Deduplicate existing entries by id
+      for (const item of rawOrder) {
+        if (!item || !item.id || seen.has(item.id)) continue;
+        seen.add(item.id);
+        order.push({
+          id: item.id,
+          name: item.name || 'ຜູ້ຫຼິ້ນ',
+          joinedAt: item.joinedAt || Date.now(),
+          isHost: !!item.isHost
+        });
       }
+
+      // Always ensure the first dealer (room creator / host) is present at index 0 if missing
+      const hostId = state.hostDealerId || null;
+      const hostName = state.hostDealerName || '';
+      if (hostId) {
+        const hostIdx = order.findIndex(p => p.id === hostId);
+        if (hostIdx === -1) {
+          order.unshift({
+            id: hostId,
+            name: hostName || 'ເຈົ້າມືທຳອິດ',
+            joinedAt: 0,
+            isHost: true
+          });
+        } else {
+          if (hostName && order[hostIdx].name !== hostName) {
+            order[hostIdx].name = hostName;
+          }
+          order[hostIdx].isHost = true;
+        }
+      }
+
+      // Also ensure the current dealer is present in turnOrder
+      if (state.dealerId) {
+        const dealerIdx = order.findIndex(p => p.id === state.dealerId);
+        if (dealerIdx === -1) {
+          order.push({
+            id: state.dealerId,
+            name: state.dealerName || 'ເຈົ້າມື',
+            joinedAt: Date.now(),
+            isHost: state.dealerId === hostId
+          });
+        } else if (state.dealerName && order[dealerIdx].name !== state.dealerName) {
+          order[dealerIdx].name = state.dealerName;
+        }
+      }
+
+      state.turnOrder = order;
+      return order;
+    }
+
+    function ensureInTurnOrder(id, name) {
+      const order = ensureHostInTurnOrder(roomState).map(x => ({ ...x }));
+      const existing = order.find(p => p.id === id);
+      if (existing) {
+        if (name && existing.name !== name) existing.name = name;
+        if (roomState.hostDealerId && id === roomState.hostDealerId) existing.isHost = true;
+      } else {
+        order.push({
+          id,
+          name: name || 'ຜູ້ຫຼິ້ນ',
+          joinedAt: Date.now(),
+          isHost: !!(roomState.hostDealerId && id === roomState.hostDealerId)
+        });
+      }
+      return order;
+    }
+
+    function getDealerQueueText(order, currentDealerId, hostDealerId) {
+      const cleanOrder = ensureHostInTurnOrder({
+        ...roomState,
+        turnOrder: Array.isArray(order) ? order : roomState.turnOrder,
+        dealerId: currentDealerId !== undefined ? currentDealerId : roomState.dealerId,
+        hostDealerId: hostDealerId !== undefined ? hostDealerId : roomState.hostDealerId
+      });
+
+      if (cleanOrder.length === 0) return 'ຍັງບໍ່ມີຄິວຜູ້ຫຼິ້ນ...';
+      const resolvedHostId = hostDealerId || roomState.hostDealerId;
+
+      if (cleanOrder.length === 1) {
+        const only = cleanOrder[0];
+        const tag = (only.isHost || only.id === resolvedHostId) ? ' (ເຈົ້າມືທຳອິດ)' : '';
+        return `${only.name}${tag} (ລໍຖ້າຜູ້ຫຼິ້ນອື່ນ)`;
+      }
+
+      const idx = cleanOrder.findIndex(p => p.id === currentDealerId);
+      const start = idx >= 0 ? idx : 0;
+      const circular = [];
+      // Show everyone after the current dealer, wrapping around to include the current/first dealer at the end
+      for (let i = 1; i <= cleanOrder.length; i++) {
+        const member = cleanOrder[(start + i) % cleanOrder.length];
+        const tag = (member.isHost || member.id === resolvedHostId) ? ' (ເຈົ້າມືທຳອິດ)' : '';
+        circular.push(`${member.name}${tag}`);
+      }
+      return circular.join(' → ');
+    }
     }
 
     function ensureInTurnOrder(id, name) {
@@ -1384,7 +1480,7 @@
     }
 
     function performDealerRotation(isManual = false) {
-      const order = Array.isArray(roomState.turnOrder) ? roomState.turnOrder.map(x => ({ ...x })) : [];
+      const order = ensureHostInTurnOrder(roomState).map(x => ({ ...x }));
       if (order.length === 0) {
         return {
           dealerId: roomState.dealerId || userId,
@@ -1397,6 +1493,7 @@
       const curIdx = order.findIndex(p => p.id === roomState.dealerId);
       const nextDealer = order[curIdx >= 0 ? (curIdx + 1) % order.length : 0];
       return {
+        turnOrder: order,
         dealerId: nextDealer.id,
         dealerName: nextDealer.name,
         dealerRoundsCount: 1,
@@ -1735,13 +1832,19 @@
       const cleanNew = sanitizeRoomId(targetRoomId || generateUnique6DigitRoomCode());
       const cleanDealerName = (firstDealerName || '').trim().slice(0, 20);
       const freshState = createFreshRoomState(cleanNew);
+      freshState.hostDealerId = userId;
+      freshState.hostDealerName = cleanDealerName;
       freshState.dealerId = userId;
       freshState.dealerName = cleanDealerName;
-      freshState.turnOrder = [{ id: userId, name: cleanDealerName, joinedAt: Date.now() }];
+      freshState.turnOrder = [{ id: userId, name: cleanDealerName, joinedAt: Date.now(), isHost: true }];
+      ensureHostInTurnOrder(freshState);
       const resetTs = freshState.roomResetAt;
 
       playerName = cleanDealerName;
-      try { localStorage.setItem('ppnt_last_player_name', playerName); } catch {}
+      try {
+        localStorage.setItem(ACCOUNT_NAME_KEY, playerName);
+        localStorage.setItem('ppnt_last_player_name', playerName);
+      } catch {}
       if ($id('playerNameDisplay')) $id('playerNameDisplay').textContent = playerName;
 
       cleanupListeners();
@@ -1837,7 +1940,7 @@
     function applyRoomState(next) {
       const prevStatus = roomState.status;
       roomState = next;
-
+      ensureHostInTurnOrder(roomState);
       if ((next.roomResetAt || 0) > lastSeenResetAt) {
         const isInitial = lastSeenResetAt === 0;
         lastSeenResetAt = next.roomResetAt || 0;
@@ -1960,7 +2063,7 @@
       const count = Math.min(10, Math.max(1, Number(roomState.dealerRoundsCount) || 1));
       if ($id('dealerCurrentName')) $id('dealerCurrentName').textContent = roomState.dealerName || 'ເຈົ້າມື';
       if ($id('dealerTurnProgress')) $id('dealerTurnProgress').textContent = `${count}/10`;
-      if ($id('dealerNextQueue')) $id('dealerNextQueue').textContent = getDealerQueueText(roomState.turnOrder, roomState.dealerId);
+      if ($id('dealerNextQueue')) $id('dealerNextQueue').textContent = getDealerQueueText(roomState.turnOrder, roomState.dealerId, roomState.hostDealerId);
 
       const diceEls = [$id('dealerDie0'), $id('dealerDie1'), $id('dealerDie2')];
       (roomState.dice || ['tiger', 'gourd', 'crab']).forEach((symId, pos) => {
@@ -2085,12 +2188,24 @@
         if (entries.length === 0) {
           listEl.innerHTML = '<span class="text-emerald-200/60 italic">ຍັງບໍ່ມີຜູ້ຫຼິ້ນເຂົ້າມາ...</span>';
         } else {
-          listEl.innerHTML = entries.map(([, p]) => {
+          listEl.innerHTML = entries.map(([pid, p]) => {
             const bet = Number(p.totalBet) || 0;
+            const isHost = !!(roomState.hostDealerId && pid === roomState.hostDealerId);
+            const isCurrentDealer = !!(roomState.dealerId && pid === roomState.dealerId);
+            const hostBadge = isHost
+              ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-500/25 border border-yellow-300/60 text-yellow-200">👑 ເຈົ້າມືທຳອິດ</span>'
+              : '';
+            const dealerBadge = isCurrentDealer
+              ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-600/40 border border-emerald-300/60 text-emerald-100">🎯 ເຈົ້າມືປັດຈຸບັນ</span>'
+              : '';
             return `
               <div class="rounded-xl bg-emerald-950/85 border border-yellow-400/25 px-3 py-2 flex items-center justify-between gap-2">
-                <div class="flex flex-col">
-                  <span class="font-extrabold text-sky-200">👤 ${p.playerName || 'ຜູ້ຫຼິ້ນ'}</span>
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-extrabold text-sky-200">👤 ${p.playerName || 'ຜູ້ຫຼິ້ນ'}</span>
+                    ${hostBadge}
+                    ${dealerBadge}
+                  </div>
                   <span class="text-[10px] text-emerald-200/80">ຍອດເງິນ: ${formatKip(p.balance || 0)}</span>
                 </div>
                 <div class="text-right">
@@ -2173,7 +2288,7 @@
       const dCount = Math.min(10, Math.max(1, Number(roomState.dealerRoundsCount) || 1));
       if ($id('playerCurrentDealerName')) $id('playerCurrentDealerName').textContent = roomState.dealerName || 'ເຈົ້າມື';
       if ($id('playerDealerTurnProgress')) $id('playerDealerTurnProgress').textContent = `${dCount}/10`;
-      if ($id('playerNextDealerQueue')) $id('playerNextDealerQueue').textContent = getDealerQueueText(roomState.turnOrder, roomState.dealerId);
+      if ($id('playerNextDealerQueue')) $id('playerNextDealerQueue').textContent = getDealerQueueText(roomState.turnOrder, roomState.dealerId, roomState.hostDealerId);
 
       if ($id('balanceDisplay')) $id('balanceDisplay').textContent = formatKip(balance);
       if ($id('totalBetDisplay')) $id('totalBetDisplay').textContent = formatKip(totalBet);
@@ -2661,6 +2776,7 @@
           const updatedOrder = ensureInTurnOrder(userId, playerName);
           const roomPatch = { turnOrder: updatedOrder };
           if (roomState.dealerId === userId) roomPatch.dealerName = playerName;
+          if (roomState.hostDealerId === userId) roomPatch.hostDealerName = playerName;
           writeRoomState(roomPatch);
           writePlayerState();
         }
