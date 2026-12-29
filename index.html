@@ -2106,11 +2106,11 @@
           await writeRoomState({ ...roomState, phase: nextPhase });
         });
       }
+
       const revealDiceBtnEl = document.getElementById('revealDiceBtn');
       if (revealDiceBtnEl) {
         revealDiceBtnEl.addEventListener('click', () => handleRevealDice());
       }
-    }
 
     async function boot() {
       bindEvents();
