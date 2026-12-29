@@ -1766,7 +1766,7 @@
       const errEl = document.getElementById('newRoomErrorMsg');
       const pinInput = (document.getElementById('dealerPinInput')?.value || '').trim();
       if (pinInput !== '1996') {
-        errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ! ກະລຸນາປ້ອນລະຫັດ 1996';
+       errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ!';
         errEl.classList.remove('hidden-view');
         return;
       }
