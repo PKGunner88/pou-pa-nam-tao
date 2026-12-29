@@ -486,6 +486,11 @@
             </button>
           </div>
         </div>
+        <div>
+          <label class="block text-xs text-amber-200 mb-1">🔐 ລະຫັດສ້າງຫ້ອງເຈົ້າມື (ສຳລັບຜູ້ສ້າງຫ້ອງເທົ່ານັ້ນ):</label>
+          <input id="dealerPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="ປ້ອນລະຫັດຜ່ານ..."
+            class="w-full px-3 py-2 rounded-xl bg-emerald-950 border-2 border-amber-500/70 text-yellow-300 font-bold tracking-widest text-center focus:outline-none focus:border-yellow-300" />
+        </div>
         <div id="newRoomErrorMsg" class="hidden-view text-xs text-rose-300 bg-rose-950/70 border border-rose-500/50 rounded-lg px-3 py-2"></div>
         <div class="flex gap-2 mt-1">
           <button id="cancelNewRoomBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">ຍົກເລີກ</button>
@@ -530,7 +535,7 @@
       { id: 'shrimp', name: 'ກຸ້ງ', emoji: '🦐' }
     ];
     const INITIAL_BALANCE = 1000000;
-    const DEALER_ROTATE_EVERY = 10;
+    const DEALER_CREATE_PIN = '1996';
 
     function getSymbolById(id) {
       return SYMBOLS.find(s => s.id === id) || SYMBOLS[0];
@@ -1752,9 +1757,11 @@
     }
 
     // New Room Modal Controls
-    function openNewRoomModal() {
+   function openNewRoomModal() {
       document.getElementById('firstDealerNameInput').value = playerName || roomState.dealerName || '';
       document.getElementById('newRoomCodeInput').value = generateUnique6DigitRoomCode();
+      const pinEl = document.getElementById('dealerPinInput');
+      if (pinEl) pinEl.value = '';
       document.getElementById('newRoomErrorMsg').classList.add('hidden-view');
       document.getElementById('newRoomModal').classList.remove('hidden-view');
     }
@@ -1763,6 +1770,12 @@
       const nameInput = document.getElementById('firstDealerNameInput').value.trim();
       const codeInput = document.getElementById('newRoomCodeInput').value.trim().toUpperCase();
       const errEl = document.getElementById('newRoomErrorMsg');
+      const pinInput = (document.getElementById('dealerPinInput')?.value || '').trim();
+      if (pinInput !== DEALER_CREATE_PIN) {
+        errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ! ສະເພາະຜູ້ທີ່ຮູ້ລະຫັດເທົ່ານັ້ນຈຶ່ງສ້າງຫ້ອງໄດ້';
+        errEl.classList.remove('hidden-view');
+        return;
+      }
 
       if (!nameInput) {
         errEl.textContent = 'ກະລຸນາໃສ່ຊື່ເຈົ້າມືຜູ້ທຳອິດກ່ອນສ້າງຫ້ອງ';
@@ -1947,7 +1960,8 @@
         subscribeToRoom(currentRoom);
         renderAll();
         updateDealerQrCode();
-        if (!roomState.dealerName && !playerName) openNewRoomModal();
+        // ຖ້າຍັງບໍ່ແມ່ນເຈົ້າມືຂອງຫ້ອງນີ້ ໃຫ້ເປີດໜ້າຕ່າງໃສ່ຊື່ + ລະຫັດ 1996 ກ່ອນສະເໝີ
+        if (roomState.dealerId !== deviceId) openNewRoomModal();
       });
 
       document.getElementById('enterPlayerBtn').addEventListener('click', () => {
