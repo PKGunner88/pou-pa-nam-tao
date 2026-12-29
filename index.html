@@ -479,15 +479,20 @@
       <section id="playerJoinGate" class="gold-panel rounded-3xl p-5 sm:p-7 flex flex-col items-center gap-4 text-center">
         <div class="text-4xl">🎮</div>
         <div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-yellow-300">ເຂົ້າຫ້ອງຫຼິ້ນປູປານ້ຳເຕົ້າ</h2>
+          <h2 class="text-lg sm:text-xl font-extrabold text-yellow-300">ສ້າງບັນຊີສະເພາະເຄື່ອງນີ້ &amp; ເຂົ້າຫ້ອງຫຼິ້ນ</h2>
           <p class="text-xs sm:text-sm text-emerald-100/85 mt-1">
-            ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ ແລະ ລະຫັດຫ້ອງກ່ອນເລີ່ມວາງເດີມພັນ
+            ແຕ່ລະໜ່ວຍໂທລະສັບຈະມີບັນຊີແຍກກັນ ກະລຸນາໃສ່ຊື່ທີ່ບໍ່ຊ້ຳກັບຜູ້ຫຼິ້ນອື່ນໃນຫ້ອງ
           </p>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-950/90 border border-sky-400/50 text-sky-200">
+          <span>🆔</span>
+          <span>ບັນຊີເຄື່ອງນີ້: <span id="joinDeviceTag" class="text-yellow-300">#----</span></span>
         </div>
 
         <div class="w-full max-w-sm flex flex-col gap-3 text-left">
           <div class="flex flex-col gap-1">
-            <label for="joinPlayerNameInput" class="text-xs font-bold text-yellow-200">ຊື່ຜູ້ຫຼິ້ນ:</label>
+            <label for="joinPlayerNameInput" class="text-xs font-bold text-yellow-200">ຊື່ຜູ້ຫຼິ້ນ (ຫ້າມຊ້ຳຄົນອື່ນ):</label>
             <input id="joinPlayerNameInput" type="text" maxlength="20" placeholder="ຕົວຢ່າງ: ອ້າຍບິກ / ນ້ອງແພັດ"
               class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/90 border-2 border-yellow-400/60 focus:border-yellow-300 outline-none text-center font-bold text-amber-50" />
           </div>
@@ -501,7 +506,7 @@
         <div id="joinErrorMsg" class="hidden w-full max-w-sm rounded-xl bg-rose-950/90 border border-rose-400 text-rose-200 text-xs font-bold px-3 py-2"></div>
 
         <button id="joinRoomSubmitBtn" type="button" class="btn-gold w-full max-w-sm py-3 rounded-2xl text-base font-extrabold cursor-pointer">
-          🎮 ເຂົ້າຫ້ອງຫຼິ້ນ
+          🎮 ສ້າງບັນຊີ &amp; ເຂົ້າຫ້ອງຫຼິ້ນ
         </button>
       </section>
 
@@ -536,8 +541,11 @@
         <!-- Player Profile & Balance Panel -->
         <section class="gold-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-sm sm:text-base font-extrabold text-sky-200">👤 <span id="playerNameDisplay">ຜູ້ຫຼິ້ນ</span></span>
+              <span id="playerDeviceBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/90 border border-sky-400/40 text-sky-200">
+                ບັນຊີ: #----
+              </span>
               <button id="editNameBtn" type="button"
                 class="px-2 py-0.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-yellow-400/40 text-yellow-200 text-[11px] font-semibold transition">
                 ✏️ ປ່ຽນຊື່
@@ -785,7 +793,7 @@
   messagingSenderId: "727126842968",
   appId: "1:727126842968:web:0d541ba1086982dcc2f42d",
   measurementId: "G-DBYCFGEGFH"
-};
+}; // ວາງ firebaseConfig ຂອງທ່ານບ່ອນນີ້
 
     // ==============================================
     // 1. Constants & Helpers
@@ -793,18 +801,113 @@
     const INITIAL_BALANCE = 1000000;
     const DEFAULT_ROOM = 'LAO88';
     const USED_ROOMS_KEY = 'ppnt_used_room_codes_v1';
+    const DEVICE_ID_KEY = 'ppnt_device_id';
+    const ACCOUNT_NAME_KEY = 'ppnt_account_name';
 
     const SYMBOLS = [
-      { id: 'tiger',   name: 'ເສືອ',    emoji: '🐯' },
-      { id: 'gourd',   name: 'ນ້ຳເຕົ້າ', emoji: '🍐' },
-      { id: 'rooster', name: 'ໄກ່',     emoji: '🐓' },
-      { id: 'fish',    name: 'ປາ',      emoji: '🐟' },
-      { id: 'crab',    name: 'ປູ',      emoji: '🦀' },
-      { id: 'shrimp',  name: 'ກຸ້ງ',     emoji: '🦐' }
+      { id: 'tiger',   name: 'ເສືອ',     emoji: '🐯' },
+      { id: 'gourd',   name: 'ນ້ຳເຕົ້າ',  emoji: '🍐' },
+      { id: 'rooster', name: 'ໄກ່',      emoji: '🐓' },
+      { id: 'fish',    name: 'ປາ',       emoji: '🐟' },
+      { id: 'crab',    name: 'ປູ',       emoji: '🦀' },
+      { id: 'shrimp',  name: 'ກຸ້ງ',      emoji: '🦐' }
     ];
 
     function getSymbolById(id) {
-      return SYMBOLS.find(s => s.id === id) || null;
+      return SYMBOLS.find(s => s.id === id);
+    }
+
+    function generateUnique6DigitRoomCode() {
+      let usedCodes = [];
+      try {
+        const raw = localStorage.getItem(USED_ROOMS_KEY);
+        if (raw) usedCodes = JSON.parse(raw) || [];
+      } catch {}
+      const usedSet = new Set(usedCodes);
+
+      let code = '';
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        for (let i = digits.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [digits[i], digits[j]] = [digits[j], digits[i]];
+        }
+        code = digits.slice(0, 6).join('');
+        if (!usedSet.has(code)) break;
+      }
+
+      try {
+        usedCodes.push(code);
+        if (usedCodes.length > 50) usedCodes = usedCodes.slice(-50);
+        localStorage.setItem(USED_ROOMS_KEY, JSON.stringify(usedCodes));
+      } catch {}
+      return code;
+    }
+
+    function renderRoleScreen() {
+      const picker = $id('rolePickerScreen');
+      const dealerView = $id('dealerView');
+      const playerView = $id('playerView');
+      const topBar = $id('topControlsBar');
+      const roomBadge = $id('roomBadge');
+      const roleBadge = $id('roleBadge');
+
+      if (roomBadge) roomBadge.textContent = `ຫ້ອງ: ${currentRoom}`;
+
+      if (!currentRole) {
+        picker?.classList.remove('hidden');
+        dealerView?.classList.add('hidden');
+        playerView?.classList.add('hidden');
+        topBar?.classList.add('hidden');
+        topBar?.classList.remove('flex');
+      } else if (currentRole === 'dealer') {
+        picker?.classList.add('hidden');
+        dealerView?.classList.remove('hidden');
+        playerView?.classList.add('hidden');
+        topBar?.classList.remove('hidden');
+        topBar?.classList.add('flex');
+        if (roleBadge) {
+          roleBadge.textContent = '👑 ເຈົ້າມື (Dealer)';
+          roleBadge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold border bg-amber-500/25 border-yellow-300 text-yellow-200';
+        }
+      } else {
+        picker?.classList.add('hidden');
+        dealerView?.classList.add('hidden');
+        playerView?.classList.remove('hidden');
+        topBar?.classList.remove('hidden');
+        topBar?.classList.add('flex');
+        if (roleBadge) {
+          roleBadge.textContent = '🎮 ຜູ້ຫຼິ້ນ (Player)';
+          roleBadge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold border bg-sky-500/25 border-sky-300 text-sky-200';
+        }
+      }
+    }
+
+    function getOrCreateDeviceId() {
+      try {
+        const existing = localStorage.getItem(DEVICE_ID_KEY);
+        if (existing && existing.trim()) return existing.trim();
+      } catch {}
+      let generated = '';
+      try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          generated = 'dev-' + crypto.randomUUID();
+        }
+      } catch {}
+      if (!generated) {
+        generated = 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      }
+      try { localStorage.setItem(DEVICE_ID_KEY, generated); } catch {}
+      return generated;
+    }
+
+    function getDeviceTag(id) {
+      const clean = String(id || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      return '#' + (clean.slice(-4) || '0000');
+    }
+
+    function normalizeName(name) {
+      return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
 
     function formatNum(num) {
@@ -943,7 +1046,9 @@
     let fb = null; // dynamically loaded Firebase functions
     let db = null;
     let auth = null;
-    let userId = 'local-' + Math.random().toString(36).slice(2, 10);
+    const deviceId = getOrCreateDeviceId();
+    const deviceTag = getDeviceTag(deviceId);
+    let userId = deviceId; // Always use unique per-device ID as player key
     let roomUnsub = null;
     let playersUnsub = null;
     let appId = typeof __app_id !== 'undefined' ? __app_id : 'pou-pa-nam-tao';
@@ -991,7 +1096,7 @@
     let dealerRolling = false;
 
     try {
-      const savedName = localStorage.getItem('ppnt_last_player_name');
+      const savedName = localStorage.getItem(ACCOUNT_NAME_KEY) || localStorage.getItem('ppnt_last_player_name');
       if (savedName) playerName = savedName;
     } catch {}
 
@@ -1089,7 +1194,8 @@
           await authMod.signInAnonymously(auth);
         }
 
-        userId = auth.currentUser?.uid || userId;
+        // Keep userId strictly bound to per-device unique ID (never overwrite with shared auth UID)
+        userId = deviceId;
         mode = 'firebase';
         setConnectionBadge(true);
         subscribeToRoomFirebase();
@@ -1173,6 +1279,7 @@
     async function writePlayerState() {
       if (currentRole !== 'player') return;
       const payload = {
+        deviceId,
         playerName: playerName || 'ຜູ້ຫຼິ້ນ',
         balance,
         singleBets,
@@ -1330,92 +1437,78 @@
       const urlPreview = $id('dealerJoinUrlPreview');
       const qrLabel = $id('dealerQrRoomLabel');
       const modalLabel = $id('modalQrRoomLabel');
-      const dealerRoomInput = $id('dealerRoomCodeInput');
-
       if (urlPreview) urlPreview.textContent = joinUrl;
       if (qrLabel) qrLabel.textContent = currentRoom;
       if (modalLabel) modalLabel.textContent = currentRoom;
-      if (dealerRoomInput && document.activeElement !== dealerRoomInput) {
-        dealerRoomInput.value = currentRoom;
-      }
-      renderQrInto($id('dealerQrContainer'), joinUrl, 140);
+      renderQrInto($id('dealerQrContainer'), joinUrl, 144);
     }
 
-    function generateUnique6DigitRoomCode() {
-      let used = [];
+    async function checkNameTakenInRoom(targetRoom, candidateName) {
+      const norm = normalizeName(candidateName);
+      if (!norm) return false;
+      const cleanRoom = sanitizeRoomId(targetRoom);
+
+      // 1. Check live Firestore players collection + room state
+      if (mode === 'firebase' && fb && db && auth?.currentUser) {
+        try {
+          const playersCol = fb.collection(db, 'artifacts', appId, 'public', 'data', `players_${cleanRoom}`);
+          const snap = await fb.getDocs(playersCol);
+          let taken = false;
+          snap.forEach(d => {
+            if (d.id === deviceId) return;
+            const data = d.data() || {};
+            if (normalizeName(data.playerName) === norm) taken = true;
+          });
+          if (taken) return true;
+
+          const roomRef = fb.doc(db, 'artifacts', appId, 'public', 'data', `rooms_${cleanRoom}`, 'state');
+          const roomSnap = await fb.getDoc(roomRef);
+          if (roomSnap.exists()) {
+            const rData = roomSnap.data() || {};
+            if (rData.dealerId && rData.dealerId !== deviceId && normalizeName(rData.dealerName) === norm) {
+              return true;
+            }
+            const order = Array.isArray(rData.turnOrder) ? rData.turnOrder : [];
+            if (order.some(p => p && p.id !== deviceId && normalizeName(p.name) === norm)) {
+              return true;
+            }
+          }
+          return false;
+        } catch (err) {
+          console.warn('Live Firestore name check fallback:', err);
+        }
+      }
+
+      // 2. Check Local Fallback (localStorage + current memory)
       try {
-        const raw = localStorage.getItem(USED_ROOMS_KEY);
-        if (raw) used = JSON.parse(raw) || [];
+        const rawPlayers = localStorage.getItem(`ppnt_fb_players_${cleanRoom}`);
+        const map = rawPlayers ? JSON.parse(rawPlayers) : {};
+        for (const [pid, p] of Object.entries(map || {})) {
+          if (pid !== deviceId && normalizeName(p?.playerName) === norm) return true;
+        }
+        const rawRoom = localStorage.getItem(`ppnt_fb_room_${cleanRoom}`);
+        if (rawRoom) {
+          const rData = JSON.parse(rawRoom) || {};
+          if (rData.dealerId && rData.dealerId !== deviceId && normalizeName(rData.dealerName) === norm) {
+            return true;
+          }
+          const order = Array.isArray(rData.turnOrder) ? rData.turnOrder : [];
+          if (order.some(p => p && p.id !== deviceId && normalizeName(p.name) === norm)) {
+            return true;
+          }
+        }
       } catch {}
 
-      let code = '';
-      for (let attempt = 0; attempt < 50; attempt++) {
-        const digits = ['0','1','2','3','4','5','6','7','8','9'];
-        for (let i = digits.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [digits[i], digits[j]] = [digits[j], digits[i]];
-        }
-        code = digits.slice(0, 6).join('');
-        if (!used.includes(code) && code !== currentRoom) break;
+      for (const [pid, p] of Object.entries(allPlayersMap || {})) {
+        if (pid !== deviceId && normalizeName(p?.playerName) === norm) return true;
       }
-
-      used.push(code);
-      if (used.length > 50) used = used.slice(-50);
-      try { localStorage.setItem(USED_ROOMS_KEY, JSON.stringify(used)); } catch {}
-      return code;
-    }
-
-    // ==============================================
-    // 6. Role Navigation & Join/Leave Room
-    // ==============================================
-    function renderRoleScreen() {
-      const rolePicker = $id('rolePickerScreen');
-      const dealerView = $id('dealerView');
-      const playerView = $id('playerView');
-      const topBar = $id('topControlsBar');
-      const roomBadge = $id('roomBadge');
-      const roleBadge = $id('roleBadge');
-      const joinGate = $id('playerJoinGate');
-      const gameArea = $id('playerGameArea');
-      const pNameDisp = $id('playerNameDisplay');
-
-      rolePicker?.classList.add('hidden');
-      dealerView?.classList.add('hidden');
-      playerView?.classList.add('hidden');
-      topBar?.classList.add('hidden');
-      topBar?.classList.remove('flex');
-
-      if (!currentRole) {
-        rolePicker?.classList.remove('hidden');
-        return;
+      if (roomState.dealerId && roomState.dealerId !== deviceId && normalizeName(roomState.dealerName) === norm) {
+        return true;
       }
-
-      topBar?.classList.remove('hidden');
-      topBar?.classList.add('flex');
-      if (roomBadge) roomBadge.textContent = `ຫ້ອງ: ${currentRoom}`;
-
-      if (currentRole === 'dealer') {
-        dealerView?.classList.remove('hidden');
-        if (roleBadge) {
-          roleBadge.textContent = '👑 ເຈົ້າມື (Dealer)';
-          roleBadge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold border bg-amber-500/25 border-yellow-300 text-yellow-200';
-        }
-        updateDealerQrCode();
-      } else {
-        playerView?.classList.remove('hidden');
-        if (roleBadge) {
-          roleBadge.textContent = '🎮 ຜູ້ຫຼິ້ນ (Player)';
-          roleBadge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold border bg-sky-500/25 border-sky-300 text-sky-200';
-        }
-        if (pNameDisp) pNameDisp.textContent = playerName || 'ຜູ້ຫຼິ້ນ';
-        if (hasJoinedRoom) {
-          joinGate?.classList.add('hidden');
-          gameArea?.classList.remove('hidden');
-        } else {
-          joinGate?.classList.remove('hidden');
-          gameArea?.classList.add('hidden');
-        }
+      if ((roomState.turnOrder || []).some(p => p && p.id !== deviceId && normalizeName(p.name) === norm)) {
+        return true;
       }
+      return false;
     }
 
     function openPlayerJoinGate(forceShow = false) {
@@ -1424,6 +1517,9 @@
       const errEl = $id('joinErrorMsg');
       const nameInput = $id('joinPlayerNameInput');
       const roomInput = $id('joinRoomCodeInput');
+
+      if ($id('joinDeviceTag')) $id('joinDeviceTag').textContent = deviceTag;
+      if ($id('playerDeviceBadge')) $id('playerDeviceBadge').textContent = `ບັນຊີ: ${deviceTag}`;
 
       if (!forceShow && playerName && currentRoom) {
         hasJoinedRoom = true;
@@ -1453,14 +1549,14 @@
       }, 100);
     }
 
-    function handleJoinRoomSubmit() {
+    async function handleJoinRoomSubmit() {
       const nameInput = $id('joinPlayerNameInput');
       const roomInput = $id('joinRoomCodeInput');
       const errEl = $id('joinErrorMsg');
       const submitBtn = $id('joinRoomSubmitBtn');
 
-      const nameVal = (nameInput?.value || '').trim();
-      const rawRoom = (roomInput?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const nameVal = (nameInput?.value || '').trim().slice(0, 20);
+      const rawRoom = (roomInput?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 16);
 
       if (!nameVal) {
         if (errEl) {
@@ -1484,22 +1580,39 @@
       if (submitBtn) submitBtn.disabled = true;
       try {
         errEl?.classList.add('hidden');
-        playerName = nameVal.slice(0, 20);
-        currentRoom = rawRoom.slice(0, 16);
-        try { localStorage.setItem('ppnt_last_player_name', playerName); } catch {}
+
+        // Live unique-name check against all other devices in this room
+        const isTaken = await checkNameTakenInRoom(rawRoom, nameVal);
+        if (isTaken) {
+          if (errEl) {
+            errEl.textContent = `❌ ຊື່ "${nameVal}" ຖືກໃຊ້ໂດຍໜ່ວຍອື່ນແລ້ວ! ກະລຸນາໃສ່ຊື່ໃໝ່ທີ່ບໍ່ຊ້ຳກັນ`;
+            errEl.classList.remove('hidden');
+          }
+          nameInput?.focus();
+          playLoseSound();
+          return;
+        }
+
+        playerName = nameVal;
+        currentRoom = rawRoom;
+        try {
+          localStorage.setItem(ACCOUNT_NAME_KEY, playerName);
+          localStorage.setItem('ppnt_last_player_name', playerName);
+        } catch {}
 
         hasJoinedRoom = true;
         if ($id('roomCodeInput')) $id('roomCodeInput').value = currentRoom;
         if ($id('roomBadge')) $id('roomBadge').textContent = `ຫ້ອງ: ${currentRoom}`;
         if ($id('playerNameDisplay')) $id('playerNameDisplay').textContent = playerName;
+        if ($id('playerDeviceBadge')) $id('playerDeviceBadge').textContent = `ບັນຊີ: ${deviceTag}`;
         safeUpdateUrl('player', currentRoom);
 
-        // Immediately switch UI — never block on async Firebase calls
+        // Immediately switch UI
         $id('playerJoinGate')?.classList.add('hidden');
         $id('playerGameArea')?.classList.remove('hidden');
         playChipSound();
         renderPlayerUI();
-        showToast(`🎮 ເຂົ້າຫ້ອງ ${currentRoom} ແລ້ວ! ຍິນດີຕ້ອນຮັບ ${playerName}`);
+        showToast(`🎮 ສ້າງບັນຊີ ${deviceTag} & ເຂົ້າຫ້ອງ ${currentRoom} ແລ້ວ!`);
 
         // Sync in background safely
         (async () => {
@@ -1571,6 +1684,7 @@
       hasJoinedRoom = false;
       playerName = '';
       try {
+        localStorage.removeItem(ACCOUNT_NAME_KEY);
         localStorage.removeItem('ppnt_last_player_name');
         sessionStorage.removeItem('ppnt_joined_room');
       } catch {}
@@ -1691,6 +1805,7 @@
       await writeRoomState(freshState, true);
 
       const firstPlayerDoc = {
+        deviceId,
         playerName: cleanDealerName,
         balance: INITIAL_BALANCE,
         singleBets: Object.fromEntries(SYMBOLS.map(s => [s.id, 0])),
@@ -2526,20 +2641,20 @@
         renderPlayerUI();
         showToast('ເຕີມເງິນໃໝ່ແລ້ວ! 1,000,000 ກີບ');
       });
-
-      // Edit Name Modal
-      onClick('editNameBtn', () => {
-        const input = $id('playerNameInput');
-        if (input) input.value = playerName;
-        $id('nameModal')?.classList.remove('hidden');
-        setTimeout(() => input?.focus(), 100);
-      });
-      onClick('cancelNameBtn', () => $id('nameModal')?.classList.add('hidden'));
-      onClick('saveNameBtn', () => {
-        const val = ($id('playerNameInput')?.value || '').trim();
+      onClick('saveNameBtn', async () => {
+        const val = ($id('playerNameInput')?.value || '').trim().slice(0, 20);
         if (!val) { showToast('ກະລຸນາໃສ່ຊື່ຜູ້ຫຼິ້ນ'); return; }
-        playerName = val.slice(0, 20);
-        try { localStorage.setItem('ppnt_last_player_name', playerName); } catch {}
+        const isTaken = await checkNameTakenInRoom(currentRoom, val);
+        if (isTaken) {
+          showToast(`❌ ຊື່ "${val}" ຖືກໃຊ້ໂດຍໜ່ວຍອື່ນແລ້ວ! ກະລຸນາໃສ່ຊື່ໃໝ່ທີ່ບໍ່ຊ້ຳກັນ`);
+          playLoseSound();
+          return;
+        }
+        playerName = val;
+        try {
+          localStorage.setItem(ACCOUNT_NAME_KEY, playerName);
+          localStorage.setItem('ppnt_last_player_name', playerName);
+        } catch {}
         if ($id('playerNameDisplay')) $id('playerNameDisplay').textContent = playerName;
         $id('nameModal')?.classList.add('hidden');
         if (hasJoinedRoom) {
