@@ -1126,19 +1126,19 @@
       if (toggleBtn) toggleBtn.textContent = roomState.phase === 'betting' ? '🔒 ປິດຮັບແທງ' : '🟢 ເປີດຮັບແທງ';
       if (revealBtn) revealBtn.classList.remove('hidden-view');
       
-      if (roomState.phase === 'betting') {
+     if (roomState.phase === 'betting') {
         phaseBadge.className = 'px-3 py-1 rounded-full bg-emerald-600 text-white font-bold';
         phaseBadge.textContent = '🟢 ເປີດຮັບແທງ';
         statusText.textContent = 'ກຳລັງເປີດຮັບແທງ • ຜູ້ຫຼິ້ນສາມາດກົດວາງເງິນໄດ້';
-        toggleBtn.textContent = '🔒 ປິດຮັບແທງ';
-        revealBtn.classList.remove('hidden-view');
+        if (toggleBtn) toggleBtn.textContent = '🔒 ປິດຮັບແທງ';
+        if (revealBtn) revealBtn.classList.remove('hidden-view');
         nextRoundBtn.classList.add('hidden-view');
       } else if (roomState.phase === 'closed') {
         phaseBadge.className = 'px-3 py-1 rounded-full bg-amber-600 text-white font-bold';
         phaseBadge.textContent = '🔒 ປິດຮັບແທງ';
-        statusText.textContent = 'ປິດຮັບແທງແລ້ວ • ກົດສັ່ນລູກເຕົ໋າ ຫຼື ເປີດຖ້ວຍ';
-        toggleBtn.textContent = '🟢 ເປີດຮັບແທງ';
-        revealBtn.classList.remove('hidden-view');
+        statusText.textContent = 'ປິດຮັບແທງແລ້ວ • ກຳລັງໝຸນວົງລໍ້ສຸ່ມຜົນ';
+        if (toggleBtn) toggleBtn.textContent = '🟢 ເປີດຮັບແທງ';
+        if (revealBtn) revealBtn.classList.remove('hidden-view');
         nextRoundBtn.classList.add('hidden-view');
       } else {
         phaseBadge.className = 'px-3 py-1 rounded-full bg-cyan-600 text-white font-bold';
@@ -1151,7 +1151,7 @@
           statusText.textContent = `ສະແດງຜົນແລ້ວ (ຮອບເຈົ້າມື ${roomState.dealerRoundsCount || 1}/${DEALER_ROTATE_EVERY}) • ກົດເລີ່ມຮອບໃໝ່`;
           nextRoundBtn.textContent = `▶️ ເລີ່ມຮອບໃໝ່ (ຮອບເຈົ້າມື ${(roomState.dealerRoundsCount || 1) + 1}/${DEALER_ROTATE_EVERY})`;
         }
-        toggleBtn.textContent = '🟢 ເປີດຮັບແທງ';
+        if (toggleBtn) toggleBtn.textContent = '🟢 ເປີດຮັບແທງ';
         nextRoundBtn.classList.remove('hidden-view');
       }
 
