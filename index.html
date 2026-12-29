@@ -1611,61 +1611,6 @@
       return spinWheelOnceOnCanvas('spinWheelCanvas', symbolsOrder, targetSymId, durationMs, currentWheelAngle);
     }
 
-    function spinWheelOnce(symbolsOrder, targetSymId, durationMs = 10000) {
-      return new Promise((resolve) => {
-        const count = symbolsOrder.length;
-        const sliceAngle = (Math.PI * 2) / count;
-        const targetIdx = Math.max(0, symbolsOrder.findIndex(s => s.id === targetSymId));
-
-        // ຫາທາງໃຫ້ຈຸດກາງຂອງຊ່ອງຜູ້ຊະນະໄປຢຸດຢູ່ເຂັມຊີ້ດ້ານເທິງ (-Math.PI / 2)
-        const targetCenter = targetIdx * sliceAngle + sliceAngle / 2;
-        const pointerAngle = -Math.PI / 2;
-        const jitter = (Math.random() - 0.5) * (sliceAngle * 0.5);
-        const startAngle = currentWheelAngle;
-        const fullSpins = 10 + Math.floor(Math.random() * 3); // ໝຸນ 10–12 ຮອບ (ເລີ່ມໄວ)
-        const currentMod = ((startAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        const desiredMod = (((pointerAngle - targetCenter + jitter) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        let delta = desiredMod - currentMod;
-        if (delta < 0) delta += Math.PI * 2;
-        const finalAngle = startAngle + (fullSpins * Math.PI * 2) + delta;
-
-        const startTime = performance.now();
-        let lastTickSlice = -1;
-        const countdownEl = document.getElementById('wheelCountdownBadge');
-
-        function frame(now) {
-          const elapsed = now - startTime;
-          const t = Math.min(1, elapsed / durationMs);
-          // ເລີ່ມໝຸນໄວ ແລ້ວຄ່ອຍໆຊ້າລົງຢ່າງນຸ່ມນວນ (easeOutQuart)
-          const eased = 1 - Math.pow(1 - t, 4);
-          currentWheelAngle = startAngle + (finalAngle - startAngle) * eased;
-          drawWheelCanvas(symbolsOrder, currentWheelAngle);
-
-          // ຫຼິ້ນສຽງ tick ເມື່ອເຂັມຜ່ານຊ່ອງໃໝ່
-          const norm = (((pointerAngle - currentWheelAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-          const sliceNow = Math.floor(norm / sliceAngle);
-          if (sliceNow !== lastTickSlice) {
-            lastTickSlice = sliceNow;
-            playTone(760, 0.025, 'triangle');
-          }
-
-          if (countdownEl) {
-            const remain = Math.max(0, (durationMs - elapsed) / 1000);
-            countdownEl.textContent = `${remain.toFixed(1)}s`;
-          }
-
-          if (t < 1) {
-            requestAnimationFrame(frame);
-          } else {
-            currentWheelAngle = finalAngle;
-            drawWheelCanvas(symbolsOrder, currentWheelAngle);
-            resolve(symbolsOrder[targetIdx]);
-          }
-        }
-        requestAnimationFrame(frame);
-      });
-    }
-
     async function handleRollDice() {
       if (isWheelSpinning) return;
       isWheelSpinning = true;
