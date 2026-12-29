@@ -75,6 +75,33 @@
     ::-webkit-scrollbar { height: 6px; width: 6px; }
     ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 99px; }
     ::-webkit-scrollbar-thumb { background: rgba(250,204,21,0.5); border-radius: 99px; }
+    .wheel-wrapper {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 0 auto;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #facc15;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.65));
+      z-index: 10;
+    }
+    #spinWheelCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 4px solid #facc15;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.35), 0 8px 20px rgba(0,0,0,0.5);
+      background: #052e16;
+    }
   </style>
 </head>
 <body class="p-3 sm:p-4">
@@ -199,11 +226,27 @@
             </span>
           </div>
 
-          <!-- Dice Bowl -->
-          <div class="w-full max-w-md py-6 px-4 rounded-full bg-gradient-to-b from-amber-900/50 to-emerald-950/90 border-4 border-amber-400/80 shadow-2xl flex items-center justify-center gap-4">
-            <div id="dealerDie0" class="dice-slot"><span class="text-4xl">🐯</span><span class="text-xs font-bold mt-0.5">ເສືອ</span></div>
-            <div id="dealerDie1" class="dice-slot"><span class="text-4xl">🍐</span><span class="text-xs font-bold mt-0.5">ນ້ຳເຕົ້າ</span></div>
-            <div id="dealerDie2" class="dice-slot"><span class="text-4xl">🦀</span><span class="text-xs font-bold mt-0.5">ປູ</span></div>
+        <!-- Spinning Wheel + 3 Result Slots -->
+          <div class="flex flex-col items-center gap-3 w-full">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-yellow-300">
+              <span id="wheelSpinInfo" class="px-3 py-1 rounded-full bg-emerald-950/90 border border-yellow-400/50">
+                🎡 ພ້ອມໝຸນວົງລໍ້ (0/3)
+              </span>
+              <span id="wheelCountdownBadge" class="hidden-view px-2.5 py-1 rounded-full bg-amber-700/90 border border-yellow-300/60 text-white">
+                10s
+              </span>
+            </div>
+
+            <div class="wheel-wrapper">
+              <div class="wheel-pointer"></div>
+              <canvas id="spinWheelCanvas" width="320" height="320"></canvas>
+            </div>
+
+            <div class="w-full max-w-md py-3 px-4 rounded-2xl bg-gradient-to-b from-amber-900/40 to-emerald-950/85 border-2 border-amber-400/70 shadow-xl flex items-center justify-center gap-3 sm:gap-4">
+              <div id="dealerDie0" class="dice-slot"><span class="text-3xl">❓</span><span class="text-[11px] font-bold mt-0.5">ໂຕທີ 1</span></div>
+              <div id="dealerDie1" class="dice-slot"><span class="text-3xl">❓</span><span class="text-[11px] font-bold mt-0.5">ໂຕທີ 2</span></div>
+              <div id="dealerDie2" class="dice-slot"><span class="text-3xl">❓</span><span class="text-[11px] font-bold mt-0.5">ໂຕທີ 3</span></div>
+            </div>
           </div>
 
           <div id="dealerStatusText" class="text-xs sm:text-sm text-emerald-100/90 bg-emerald-950/70 px-4 py-1.5 rounded-full border border-emerald-500/30">
@@ -219,7 +262,7 @@
               🥣 ເປີດຖ້ວຍ / ສະແດງຜົນ
             </button>
             <button id="rollDiceBtn" class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow">
-              🎲 ສັ່ນ/ທອຍລູກເຕົ໋າ
+              🎡 ໝຸນວົງລໍ້ (3 ຄັ້ງ)
             </button>
           </div>
           <button id="nextRoundBtn" class="hidden-view w-full max-w-md py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow">
@@ -1405,26 +1448,197 @@
     }
 
     async function handleRollDice() {
-      const slots = [document.getElementById('dealerDie0'), document.getElementById('dealerDie1'), document.getElementById('dealerDie2')];
-      slots.forEach(s => s && s.classList.add('shaking'));
-      playTone(320, 0.25, 'sawtooth');
+      let isWheelSpinning = false;
+    let currentWheelAngle = 0;
+    let currentWheelOrder = [...SYMBOLS];
 
-      const newDice = [
-        SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id,
-        SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id,
-        SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id
-      ];
+    const WHEEL_COLORS = ['#065f46', '#92400e', '#115e59', '#9a3412', '#1e3a8a', '#7c2d12'];
 
-      setTimeout(async () => {
-        slots.forEach(s => s && s.classList.remove('shaking'));
-        const autoReveal = document.getElementById('autoRevealToggle')?.checked;
-        if (autoReveal) {
-          await handleRevealDice(newDice);
-        } else {
-          await writeRoomState({ ...roomState, phase: 'closed', dice: newDice });
-          showToast('🎲 ສັ່ນສຳເລັດ! ກົດ "ເປີດຖ້ວຍ" ເພື່ອສະແດງຜົນ', 'info');
+    function shuffleSymbols(list) {
+      const arr = list.map(x => ({ ...x }));
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function drawWheelCanvas(symbolsOrder, angleRad = 0) {
+      const canvas = document.getElementById('spinWheelCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(cx, cy) - 6;
+      const sliceAngle = (Math.PI * 2) / symbolsOrder.length;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angleRad);
+
+      symbolsOrder.forEach((sym, i) => {
+        const start = i * sliceAngle;
+        const end = start + sliceAngle;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(start + sliceAngle / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '34px sans-serif';
+        ctx.fillText(sym.emoji, radius * 0.68, -6);
+        ctx.font = 'bold 14px "Noto Sans Lao", sans-serif';
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillText(sym.name, radius * 0.68, 22);
+        ctx.restore();
+      });
+
+      // Center hub
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#052e16';
+      ctx.stroke();
+      ctx.fillStyle = '#052e16';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎲', 0, 1);
+
+      ctx.restore();
+    }
+
+    function spinWheelOnce(symbolsOrder, targetSymId, durationMs = 10000) {
+      return new Promise((resolve) => {
+        const count = symbolsOrder.length;
+        const sliceAngle = (Math.PI * 2) / count;
+        const targetIdx = Math.max(0, symbolsOrder.findIndex(s => s.id === targetSymId));
+
+        // ຫາທາງໃຫ້ຈຸດກາງຂອງຊ່ອງຜູ້ຊະນະໄປຢຸດຢູ່ເຂັມຊີ້ດ້ານເທິງ (-Math.PI / 2)
+        const targetCenter = targetIdx * sliceAngle + sliceAngle / 2;
+        const pointerAngle = -Math.PI / 2;
+        const jitter = (Math.random() - 0.5) * (sliceAngle * 0.5);
+        const startAngle = currentWheelAngle;
+        const fullSpins = 10 + Math.floor(Math.random() * 3); // ໝຸນ 10–12 ຮອບ (ເລີ່ມໄວ)
+        const currentMod = ((startAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const desiredMod = (((pointerAngle - targetCenter + jitter) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = desiredMod - currentMod;
+        if (delta < 0) delta += Math.PI * 2;
+        const finalAngle = startAngle + (fullSpins * Math.PI * 2) + delta;
+
+        const startTime = performance.now();
+        let lastTickSlice = -1;
+        const countdownEl = document.getElementById('wheelCountdownBadge');
+
+        function frame(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          // ເລີ່ມໝຸນໄວ ແລ້ວຄ່ອຍໆຊ້າລົງຢ່າງນຸ່ມນວນ (easeOutQuart)
+          const eased = 1 - Math.pow(1 - t, 4);
+          currentWheelAngle = startAngle + (finalAngle - startAngle) * eased;
+          drawWheelCanvas(symbolsOrder, currentWheelAngle);
+
+          // ຫຼິ້ນສຽງ tick ເມື່ອເຂັມຜ່ານຊ່ອງໃໝ່
+          const norm = (((pointerAngle - currentWheelAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const sliceNow = Math.floor(norm / sliceAngle);
+          if (sliceNow !== lastTickSlice) {
+            lastTickSlice = sliceNow;
+            playTone(760, 0.025, 'triangle');
+          }
+
+          if (countdownEl) {
+            const remain = Math.max(0, (durationMs - elapsed) / 1000);
+            countdownEl.textContent = `${remain.toFixed(1)}s`;
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            currentWheelAngle = finalAngle;
+            drawWheelCanvas(symbolsOrder, currentWheelAngle);
+            resolve(symbolsOrder[targetIdx]);
+          }
         }
-      }, 650);
+        requestAnimationFrame(frame);
+      });
+    }
+
+    async function handleRollDice() {
+      if (isWheelSpinning) return;
+      isWheelSpinning = true;
+
+      const rollBtn = document.getElementById('rollDiceBtn');
+      const revealBtn = document.getElementById('revealDiceBtn');
+      const infoEl = document.getElementById('wheelSpinInfo');
+      const countdownEl = document.getElementById('wheelCountdownBadge');
+      if (rollBtn) rollBtn.disabled = true;
+      if (revealBtn) revealBtn.disabled = true;
+      if (countdownEl) countdownEl.classList.remove('hidden-view');
+
+      // ປິດຮັບແທງກ່ອນເລີ່ມໝຸນ
+      if (roomState.phase === 'betting') {
+        await writeRoomState({ ...roomState, phase: 'closed' });
+      }
+
+      // ລ້າງຊ່ອງຜົນລັບ 3 ຊ່ອງກ່ອນເລີ່ມໝຸນ
+      renderDiceSlot(document.getElementById('dealerDie0'), '', true);
+      renderDiceSlot(document.getElementById('dealerDie1'), '', true);
+      renderDiceSlot(document.getElementById('dealerDie2'), '', true);
+
+      const results = [];
+      for (let i = 0; i < 3; i++) {
+        // ສຸ່ມຕຳແໜ່ງສັດທັງ 6 ໂຕໃໝ່ທຸກຄັ້ງ (ບໍ່ຊ້ຳຕຳແໜ່ງເກົ່າ)
+        let nextOrder = shuffleSymbols(SYMBOLS);
+        let guard = 0;
+        while (guard < 10 && nextOrder.every((s, idx) => currentWheelOrder[idx] && s.id === currentWheelOrder[idx].id)) {
+          nextOrder = shuffleSymbols(SYMBOLS);
+          guard++;
+        }
+        currentWheelOrder = nextOrder;
+        currentWheelAngle = 0;
+        drawWheelCanvas(currentWheelOrder, 0);
+
+        const targetId = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id;
+        if (infoEl) infoEl.textContent = `🎡 ກຳລັງໝຸນຄັ້ງທີ ${i + 1}/3...`;
+
+        const landed = await spinWheelOnce(currentWheelOrder, targetId, 10000);
+        results.push(landed.id);
+        renderDiceSlot(document.getElementById(`dealerDie${i}`), landed.id, false);
+        playTone(920, 0.14, 'triangle');
+        showToast(`✨ ຄັ້ງທີ ${i + 1}/3 ອອກ: ${landed.emoji} ${landed.name}`, 'info');
+
+        if (i < 2) {
+          await new Promise(r => setTimeout(r, 700));
+        }
+      }
+
+      if (countdownEl) countdownEl.classList.add('hidden-view');
+      if (infoEl) infoEl.textContent = '✅ ໝຸນຄົບ 3/3 ຄັ້ງແລ້ວ!';
+      isWheelSpinning = false;
+      if (rollBtn) rollBtn.disabled = false;
+      if (revealBtn) revealBtn.disabled = false;
+
+      const autoReveal = document.getElementById('autoRevealToggle')?.checked;
+      if (autoReveal) {
+        await handleRevealDice(results);
+      } else {
+        await writeRoomState({ ...roomState, phase: 'closed', dice: results });
+        showToast('🎡 ໝຸນຄົບ 3 ຄັ້ງແລ້ວ! ກົດ "ເປີດຖ້ວຍ" ເພື່ອສະຫຼຸບຍອດ', 'success');
+      }
+    }
     }
 
     async function rotateDealerNow(isAuto = false) {
@@ -1848,6 +2062,7 @@
     }
 
     boot();
+    drawWheelCanvas(currentWheelOrder, 0);
   </script>
 </body>
 </html>
