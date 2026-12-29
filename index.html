@@ -2008,13 +2008,7 @@
         }
       });
 
-      document.getElementById('null').addEventListener('click', async () => {
-        const nextPhase = roomState.phase === 'betting' ? 'closed' : 'betting';
-        await writeRoomState({ ...roomState, phase: nextPhase });
-      });
-
       document.getElementById('rollDiceBtn').addEventListener('click', handleRollDice);
-      document.getElementById('null').addEventListener('click', () => handleRevealDice());
       document.getElementById('nextRoundBtn').addEventListener('click', handleNextRound);
 
       // Player Join Gate
