@@ -1359,7 +1359,7 @@
       const board = document.getElementById('playerBetBoard');
       board.innerHTML = SYMBOLS.map(s => {
         const amt = Number(pendingSingleBets[s.id] || 0);
-        const isWin = showDice && d.includes(s.id);
+        const isWin = showAllDice && d.includes(s.id);
         const isSel = betMode === 'combo' && comboPick.includes(s.id);
         return `<button data-sym="${s.id}" class="bet-card p-3 flex flex-col items-center justify-center gap-1 ${!isBetting ? 'disabled' : ''} ${isWin ? 'winner' : ''} ${isSel ? 'selected' : ''}">
           <span class="text-4xl">${s.emoji}</span>
