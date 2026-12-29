@@ -1132,6 +1132,9 @@
       renderDiceSlot(document.getElementById('dealerDie0'), d[0]);
       renderDiceSlot(document.getElementById('dealerDie1'), d[1]);
       renderDiceSlot(document.getElementById('dealerDie2'), d[2]);
+      if (typeof drawWheelCanvas === 'function' && !isWheelSpinning) {
+        drawWheelCanvas(currentWheelOrder, currentWheelAngle);
+      }
 
       // Settlement Card
       const settlementCard = document.getElementById('dealerSettlementCard');
@@ -2039,6 +2042,7 @@
 
     async function boot() {
       bindEvents();
+        drawWheelCanvas(currentWheelOrder, 0);
       await initFirebase();
 
       const params = new URLSearchParams(window.location.search);
@@ -2062,7 +2066,7 @@
     }
 
     boot();
-    drawWheelCanvas(currentWheelOrder, 0);
+  
   </script>
 </body>
 </html>
