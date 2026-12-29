@@ -167,13 +167,6 @@
         </button>
       </div>
     </main>
-
-    <!-- QR Code Card -->
-        <div class="panel p-3 flex flex-col items-center justify-center text-center gap-2">
-          <div class="text-xs font-bold gold-text">📱 ສະແກນເພື່ອເຂົ້າຫຼິ້ນ</div>
-          <div id="dealerQrContainer" class="bg-white p-2 rounded-xl shadow cursor-pointer" title="ກົດເພື່ອຂະຫຍາຍ"></div>
-          <div class="text-xs text-emerald-100">ລະຫັດຫ້ອງ: <span id="dealerQrRoomLabel" class="font-extrabold gold-text tracking-widest">-</span></div>
-        </div>
     
     <!-- DEALER VIEW -->
     <main id="dealerView" class="hidden-view flex flex-col gap-3">
@@ -321,6 +314,13 @@
           <div id="dealerHistoryList" class="flex gap-2 overflow-x-auto pb-2 text-lg"></div>
         </div>
       </div>
+
+          <!-- QR Code Card -->
+        <div class="panel p-3 flex flex-col items-center justify-center text-center gap-2">
+          <div class="text-xs font-bold gold-text">📱 ສະແກນເພື່ອເຂົ້າຫຼິ້ນ</div>
+          <div id="dealerQrContainer" class="bg-white p-2 rounded-xl shadow cursor-pointer" title="ກົດເພື່ອຂະຫຍາຍ"></div>
+          <div class="text-xs text-emerald-100">ລະຫັດຫ້ອງ: <span id="dealerQrRoomLabel" class="font-extrabold gold-text tracking-widest">-</span></div>
+        </div>
     </main>
 
     <!-- PLAYER VIEW -->
@@ -1325,7 +1325,6 @@
         phaseBadge.textContent = '🥣 ເປີດຜົນແລ້ວ';
       }
 
-      const d = roomState.dice || ['tiger', 'gourd', 'crab'];
       const d = roomState.dice || ['tiger', 'gourd', 'crab'];
       const showAllDice = roomState.phase === 'revealed';
       const spinResults = (roomState.wheelSpin && Array.isArray(roomState.wheelSpin.resultsSoFar))
