@@ -1942,16 +1942,12 @@
         renderAll();
       });
 
-      document.getElementById('landingRandomCodeBtn').addEventListener('click', () => {
-        document.getElementById('landingRoomInput').value = generateUnique6DigitRoomCode();
-      });
-
       document.getElementById('enterDealerBtn').addEventListener('click', () => {
         openNewRoomModal();
       });
 
       document.getElementById('enterPlayerBtn').addEventListener('click', () => {
-        const code = document.getElementById('landingRoomInput').value.trim().toUpperCase();
+        const code = (document.getElementById('landingRoomInput')?.value || '').trim().toUpperCase();
         if (code) currentRoom = code;
         currentRole = 'player';
         safeUpdateUrl(currentRoom, 'player');
