@@ -769,6 +769,12 @@
           const map = {};
           snap.forEach(d => { map[d.id] = d.data(); });
           playersMap = map;
+          if (map[deviceId] && typeof map[deviceId].balance === 'number') {
+            const noLocalBets = Object.keys(pendingSingleBets).length === 0 && Object.keys(pendingComboBets).length === 0;
+            if (roomState.phase === 'revealed' || noLocalBets) {
+              localBalance = Number(map[deviceId].balance);
+            }
+          }
           renderAll();
         }, (err) => console.error('Players snapshot error:', err));
       } else {
@@ -873,25 +879,57 @@
       showToast(`🔄 ປ່ຽນເຈົ້າມືເປັນ: ${nextDealerName}`, 'info');
     }
 
+    function resetPlayerRoundBetsAndSyncBalance() {
+      const hasAnyBet = Object.keys(pendingSingleBets).length > 0 || Object.keys(pendingComboBets).length > 0;
+      if (hasAnyBet) {
+        lastRoundBets = {
+          single: { ...pendingSingleBets },
+          combo: { ...pendingComboBets }
+        };
+      }
+      pendingSingleBets = {};
+      pendingComboBets = {};
+      comboPick = [];
+      if (playersMap[deviceId] && typeof playersMap[deviceId].balance === 'number') {
+        localBalance = Number(playersMap[deviceId].balance);
+      }
+    }
+
     function handleIncomingRoomState(incoming) {
       if (!incoming) return;
       const isReset = incoming.roomResetAt && lastSeenResetAt && incoming.roomResetAt > lastSeenResetAt;
       if (incoming.roomResetAt) lastSeenResetAt = incoming.roomResetAt;
 
+      const prevRound = Number(roomState.roundNumber || 1);
+      const nextRound = Number(incoming.roundNumber || 1);
+      const prevPhase = roomState.phase;
       const prevDealer = roomState.dealerId;
+
       roomState = { ...roomState, ...incoming };
       roomState.turnOrder = ensureHostInTurnOrder(roomState);
 
       if (isReset && currentRole === 'player') {
         pendingSingleBets = {};
         pendingComboBets = {};
+        comboPick = [];
+        lastRoundBets = null;
         localBalance = INITIAL_BALANCE;
         showToast('🔄 ເຈົ້າມືໄດ້ສ້າງຫ້ອງໃໝ່/ລ້າງຂໍ້ມູນແລ້ວ!', 'warn');
+      } else if (nextRound > prevRound || (prevPhase === 'revealed' && incoming.phase === 'betting')) {
+        // ເມື່ອເລີ່ມຮອບໃໝ່ -> ລີເຊັດຍອດແທງຮອບເກົ່າຂອງຜູ້ຫຼິ້ນທັນທີ ແລະ ອັບເດດຍອດເງິນຄົງເຫຼືອ
+        resetPlayerRoundBetsAndSyncBalance();
+        if (currentRole === 'player') {
+          showToast(`▶️ ເລີ່ມຮອບທີ ${nextRound} ແລ້ວ! ລ້າງຍອດແທງຮອບເກົ່າແລ້ວ`, 'info');
+        }
+      } else if (prevPhase !== 'revealed' && incoming.phase === 'revealed') {
+        // ເມື່ອເປີດຖ້ວຍ -> ອັບເດດຍອດເງິນຫຼ້າສຸດຈາກເຈົ້າມື
+        if (playersMap[deviceId] && typeof playersMap[deviceId].balance === 'number') {
+          localBalance = Number(playersMap[deviceId].balance);
+        }
       }
 
       applyDealerRoleSwitch(prevDealer, roomState.dealerId, roomState.dealerName);
 
-      // ປ້ອງກັນຄ້າງຢູ່ໜ້າເຈົ້າມື ຖ້າເຈົ້າມືປັດຈຸບັນໃນຫ້ອງບໍ່ແມ່ນເຄື່ອງນີ້ແລ້ວ
       if (currentRole === 'dealer' && roomState.dealerId && roomState.dealerId !== deviceId) {
         currentRole = 'player';
         hasJoinedRoom = true;
