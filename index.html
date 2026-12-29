@@ -843,6 +843,36 @@
       localStorage.removeItem(localPlayersKey(room));
     }
 
+    function applyDealerRoleSwitch(prevDealerId, nextDealerId, nextDealerName) {
+      if (!nextDealerId || !prevDealerId || prevDealerId === nextDealerId) return;
+
+      // ກໍລະນີເຄື່ອງນີ້ເຄີຍເປັນເຈົ້າມື (ລວມທັງເຈົ້າມືຄົນທຳອິດ) -> ສະຫຼັບໄປເປັນຜູ້ຫຼິ້ນທັນທີ
+      if (prevDealerId === deviceId && currentRole === 'dealer' && nextDealerId !== deviceId) {
+        currentRole = 'player';
+        hasJoinedRoom = true;
+        if (!playerName) {
+          playerName = roomState.hostDealerName || localStorage.getItem('ppnt_last_player_name') || 'ຜູ້ຫຼິ້ນ';
+          localStorage.setItem('ppnt_last_player_name', playerName);
+        }
+        safeUpdateUrl(currentRoom, 'player');
+        syncMyPlayerBets();
+        showToast(`🎮 ຄົບ ${DEALER_ROTATE_EVERY} ຮອບແລ້ວ! ທ່ານສະຫຼັບເປັນຜູ້ຫຼິ້ນແລ້ວ (ເຈົ້າມືໃໝ່: ${nextDealerName})`, 'warn');
+        return;
+      }
+
+      // ກໍລະນີເຄື່ອງນີ້ເປັນຜູ້ຫຼິ້ນ ແລະ ຮອດຄິວເປັນເຈົ້າມື -> ສະຫຼັບເປັນເຈົ້າມືທັນທີ
+      if (nextDealerId === deviceId && currentRole === 'player') {
+        currentRole = 'dealer';
+        hasJoinedRoom = true;
+        safeUpdateUrl(currentRoom, 'dealer');
+        updateDealerQrCode();
+        showToast('👑 ຮອດຄິວທ່ານເປັນເຈົ້າມືແລ້ວ! (ນັບຮອບ 1/10)', 'success');
+        return;
+      }
+
+      showToast(`🔄 ປ່ຽນເຈົ້າມືເປັນ: ${nextDealerName}`, 'info');
+    }
+
     function handleIncomingRoomState(incoming) {
       if (!incoming) return;
       const isReset = incoming.roomResetAt && lastSeenResetAt && incoming.roomResetAt > lastSeenResetAt;
@@ -859,19 +889,17 @@
         showToast('🔄 ເຈົ້າມືໄດ້ສ້າງຫ້ອງໃໝ່/ລ້າງຂໍ້ມູນແລ້ວ!', 'warn');
       }
 
-      // Notify & auto-switch role on dealer rotation if player is online
-      if (prevDealer && roomState.dealerId && prevDealer !== roomState.dealerId && hasJoinedRoom) {
-        showToast(`🔄 ປ່ຽນເຈົ້າມືເປັນ: ${roomState.dealerName}`, 'info');
-        if (roomState.dealerId === deviceId && currentRole === 'player') {
-          currentRole = 'dealer';
-          safeUpdateUrl(currentRoom, 'dealer');
-          showToast('👑 ຮອດຄິວທ່ານເປັນເຈົ້າມືແລ້ວ!', 'success');
-        } else if (prevDealer === deviceId && currentRole === 'dealer' && roomState.dealerId !== deviceId) {
-          currentRole = 'player';
-          hasJoinedRoom = true;
-          safeUpdateUrl(currentRoom, 'player');
-          showToast('🎮 ໝົດຮອບເຈົ້າມືແລ້ວ ສະຫຼັບກັບເປັນຜູ້ຫຼິ້ນ', 'info');
+      applyDealerRoleSwitch(prevDealer, roomState.dealerId, roomState.dealerName);
+
+      // ປ້ອງກັນຄ້າງຢູ່ໜ້າເຈົ້າມື ຖ້າເຈົ້າມືປັດຈຸບັນໃນຫ້ອງບໍ່ແມ່ນເຄື່ອງນີ້ແລ້ວ
+      if (currentRole === 'dealer' && roomState.dealerId && roomState.dealerId !== deviceId) {
+        currentRole = 'player';
+        hasJoinedRoom = true;
+        if (!playerName) {
+          playerName = roomState.hostDealerName || localStorage.getItem('ppnt_last_player_name') || 'ຜູ້ຫຼິ້ນ';
         }
+        safeUpdateUrl(currentRoom, 'player');
+        syncMyPlayerBets();
       }
 
       renderAll();
@@ -1007,7 +1035,14 @@
       } else {
         phaseBadge.className = 'px-3 py-1 rounded-full bg-cyan-600 text-white font-bold';
         phaseBadge.textContent = '🥣 ເປີດຜົນແລ້ວ';
-        statusText.textContent = 'ສະແດງຜົນແລ້ວ • ກວດຍອດໄດ້-ເສຍດ້ານລຸ່ມ ແລ້ວກົດເລີ່ມຮອບໃໝ່';
+        const isLastDealerRound = (roomState.dealerRoundsCount || 1) >= DEALER_ROTATE_EVERY;
+        if (isLastDealerRound) {
+          statusText.textContent = `ຄົບ ${DEALER_ROTATE_EVERY}/${DEALER_ROTATE_EVERY} ຮອບແລ້ວ! ກົດປຸ່ມດ້ານລຸ່ມເພື່ອປ່ຽນເຈົ້າມື & ສະຫຼັບເປັນຜູ້ຫຼິ້ນ`;
+          nextRoundBtn.textContent = `🔄 ຄົບ ${DEALER_ROTATE_EVERY} ຮອບແລ້ວ! ປ່ຽນເຈົ້າມື & ເລີ່ມຮອບໃໝ່`;
+        } else {
+          statusText.textContent = `ສະແດງຜົນແລ້ວ (ຮອບເຈົ້າມື ${roomState.dealerRoundsCount || 1}/${DEALER_ROTATE_EVERY}) • ກົດເລີ່ມຮອບໃໝ່`;
+          nextRoundBtn.textContent = `▶️ ເລີ່ມຮອບໃໝ່ (ຮອບເຈົ້າມື ${(roomState.dealerRoundsCount || 1) + 1}/${DEALER_ROTATE_EVERY})`;
+        }
         toggleBtn.textContent = '🟢 ເປີດຮັບແທງ';
         nextRoundBtn.classList.remove('hidden-view');
       }
@@ -1374,23 +1409,30 @@
     }
 
     async function handleNextRound() {
+      const prevDealerId = roomState.dealerId;
       let nextState = { ...roomState };
       nextState.roundNumber = (nextState.roundNumber || 1) + 1;
-      if ((nextState.dealerRoundsCount || 1) >= DEALER_ROTATE_EVERY) {
+
+      const currentCount = Number(nextState.dealerRoundsCount || 1);
+      if (currentCount >= DEALER_ROTATE_EVERY) {
         nextState = await rotateDealerNow(true);
       } else {
-        nextState.dealerRoundsCount = (nextState.dealerRoundsCount || 1) + 1;
+        nextState.dealerRoundsCount = currentCount + 1;
       }
+
       nextState.phase = 'betting';
       nextState.lastSettlement = null;
 
-      // Clear any leftover bets in player docs
+      // ລ້າງຍອດແທງຄ້າງຂອງທຸກຄົນກ່ອນເປີດຮອບໃໝ່
       for (const [id, p] of Object.entries(playersMap)) {
         if (Object.keys(p.singleBets || {}).length || Object.keys(p.comboBets || {}).length) {
           await writePlayerDoc(id, { ...p, singleBets: {}, comboBets: {} });
         }
       }
+
       await writeRoomState(nextState);
+      applyDealerRoleSwitch(prevDealerId, nextState.dealerId, nextState.dealerName);
+      renderAll();
     }
 
     // New Room Modal Controls
@@ -1614,8 +1656,11 @@
       document.getElementById('confirmNewRoomBtn').addEventListener('click', confirmCreateNewRoom);
 
       document.getElementById('dealerSkipTurnBtn').addEventListener('click', async () => {
+        const prevDealerId = roomState.dealerId;
         const nextState = await rotateDealerNow(false);
         await writeRoomState(nextState);
+        applyDealerRoleSwitch(prevDealerId, nextState.dealerId, nextState.dealerName);
+        renderAll();
       });
 
       document.getElementById('dealerCopyPlayerLinkBtn').addEventListener('click', async () => {
