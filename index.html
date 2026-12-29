@@ -232,9 +232,6 @@
               <span id="wheelSpinInfo" class="px-3 py-1 rounded-full bg-emerald-950/90 border border-yellow-400/50">
                 🎡 ພ້ອມໝຸນວົງລໍ້ (0/3)
               </span>
-              <span id="wheelCountdownBadge" class="hidden-view px-2.5 py-1 rounded-full bg-amber-700/90 border border-yellow-300/60 text-white">
-                10s
-              </span>
             </div>
 
             <div class="wheel-wrapper">
@@ -408,11 +405,20 @@
           </div>
         </div>
 
-        <!-- Dice Result Banner (Player) -->
-        <div id="playerDiceResultRow" class="panel p-3 flex items-center justify-center gap-3">
-          <div id="playerDie0" class="dice-slot scale-90"><span class="text-3xl">❓</span><span class="text-[11px] font-bold">ລໍຖ້າ</span></div>
-          <div id="playerDie1" class="dice-slot scale-90"><span class="text-3xl">❓</span><span class="text-[11px] font-bold">ລໍຖ້າ</span></div>
-          <div id="playerDie2" class="dice-slot scale-90"><span class="text-3xl">❓</span><span class="text-[11px] font-bold">ລໍຖ້າ</span></div>
+       <!-- Spinning Wheel + Dice Result Banner (Player) -->
+        <div id="playerDiceResultRow" class="panel p-3 flex flex-col items-center gap-3">
+          <div id="playerWheelSpinInfo" class="px-3 py-1 rounded-full bg-emerald-950/90 border border-yellow-400/50 text-xs sm:text-sm font-bold text-yellow-300">
+            🎡 ລໍຖ້າເຈົ້າມືໝຸນວົງລໍ້ (0/3)
+          </div>
+          <div class="wheel-wrapper" style="width: 210px; height: 210px;">
+            <div class="wheel-pointer"></div>
+            <canvas id="playerSpinWheelCanvas" width="320" height="320" style="width:100%;height:100%;border-radius:50%;border:4px solid #facc15;background:#052e16;"></canvas>
+          </div>
+          <div class="flex items-center justify-center gap-3">
+            <div id="playerDie0" class="dice-slot scale-90"><span class="text-3xl">❓</span><span class="text-[11px] font-bold">ໂຕທີ 1</span></div>
+            <div id="playerDie1" class="dice-slot scale-90"><span class="text-3xl">❓</span><span class="text-[11px] font-bold">ໂຕທີ 2</span></div>
+            <div id="playerDie2" class="dice-slot scale-90"><span class="text-3xl">❓</span><span class="text-[11px] font-bold">ໂຕທີ 3</span></div>
+          </div>
         </div>
 
         <!-- Mode Switch & Chips -->
@@ -983,6 +989,31 @@
         syncMyPlayerBets();
       }
 
+      if (currentRole === 'player' && incoming.wheelSpin && incoming.wheelSpin.seq && incoming.wheelSpin.seq > lastSyncedSpinSeq) {
+        const ws = incoming.wheelSpin;
+        lastSyncedSpinSeq = ws.seq;
+        const orderObjs = (ws.orderIds || []).map(id => getSymbolById(id));
+        if (orderObjs.length === 6) {
+          isPlayerWheelSpinning = true;
+          const pInfo = document.getElementById('playerWheelSpinInfo');
+          if (pInfo) pInfo.textContent = `🎡 ກຳລັງໝຸນຄັ້ງທີ ${(ws.index || 0) + 1}/3...`;
+
+          // ສະແດງຜົນໂຕກ່ອນໜ້າທີ່ອອກແລ້ວ
+          for (let k = 0; k < 3; k++) {
+            const doneId = (ws.resultsSoFar || [])[k];
+            renderDiceSlot(document.getElementById(`playerDie${k}`), doneId || '', !doneId);
+          }
+
+          playerWheelAngle = 0;
+          drawWheelOnCanvas('playerSpinWheelCanvas', orderObjs, 0);
+          spinWheelOnceOnCanvas('playerSpinWheelCanvas', orderObjs, ws.targetId, ws.durationMs || 10000, 0).then((landed) => {
+            renderDiceSlot(document.getElementById(`playerDie${ws.index}`), landed.id, false);
+            if (ws.index === 2 && pInfo) pInfo.textContent = '✅ ໝຸນຄົບ 3/3 ຄັ້ງແລ້ວ!';
+            isPlayerWheelSpinning = false;
+            playTone(920, 0.14, 'triangle');
+          });
+        }
+      }
       renderAll();
     }
 
@@ -1465,8 +1496,12 @@
       return arr;
     }
 
-    function drawWheelCanvas(symbolsOrder, angleRad = 0) {
-      const canvas = document.getElementById('spinWheelCanvas');
+    let lastSyncedSpinSeq = 0;
+    let isPlayerWheelSpinning = false;
+    let playerWheelAngle = 0;
+
+    function drawWheelOnCanvas(canvasId, symbolsOrder, angleRad = 0) {
+      const canvas = document.getElementById(canvasId);
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
@@ -1506,7 +1541,6 @@
         ctx.restore();
       });
 
-      // Center hub
       ctx.beginPath();
       ctx.arc(0, 0, 26, 0, Math.PI * 2);
       ctx.fillStyle = '#facc15';
@@ -1521,6 +1555,60 @@
       ctx.fillText('🎲', 0, 1);
 
       ctx.restore();
+    }
+
+    function drawWheelCanvas(symbolsOrder, angleRad = 0) {
+      drawWheelOnCanvas('spinWheelCanvas', symbolsOrder, angleRad);
+      drawWheelOnCanvas('playerSpinWheelCanvas', symbolsOrder, angleRad);
+    }
+
+    function spinWheelOnceOnCanvas(canvasId, symbolsOrder, targetSymId, durationMs = 10000, startAngleVal = 0) {
+      return new Promise((resolve) => {
+        const count = symbolsOrder.length;
+        const sliceAngle = (Math.PI * 2) / count;
+        const targetIdx = Math.max(0, symbolsOrder.findIndex(s => s.id === targetSymId));
+        const targetCenter = targetIdx * sliceAngle + sliceAngle / 2;
+        const pointerAngle = -Math.PI / 2;
+        const fullSpins = 10;
+        const currentMod = ((startAngleVal % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const desiredMod = (((pointerAngle - targetCenter) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = desiredMod - currentMod;
+        if (delta < 0) delta += Math.PI * 2;
+        const finalAngle = startAngleVal + (fullSpins * Math.PI * 2) + delta;
+
+        const startTime = performance.now();
+        let lastTickSlice = -1;
+
+        function frame(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          const eased = 1 - Math.pow(1 - t, 4);
+          const angleNow = startAngleVal + (finalAngle - startAngleVal) * eased;
+
+          if (canvasId === 'spinWheelCanvas') currentWheelAngle = angleNow;
+          if (canvasId === 'playerSpinWheelCanvas') playerWheelAngle = angleNow;
+          drawWheelOnCanvas(canvasId, symbolsOrder, angleNow);
+
+          const norm = (((pointerAngle - angleNow) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const sliceNow = Math.floor(norm / sliceAngle);
+          if (sliceNow !== lastTickSlice) {
+            lastTickSlice = sliceNow;
+            playTone(760, 0.025, 'triangle');
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            drawWheelOnCanvas(canvasId, symbolsOrder, finalAngle);
+            resolve(symbolsOrder[targetIdx]);
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function spinWheelOnce(symbolsOrder, targetSymId, durationMs = 10000) {
+      return spinWheelOnceOnCanvas('spinWheelCanvas', symbolsOrder, targetSymId, durationMs, currentWheelAngle);
     }
 
     function spinWheelOnce(symbolsOrder, targetSymId, durationMs = 10000) {
@@ -1616,6 +1704,20 @@
         const targetId = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id;
         if (infoEl) infoEl.textContent = `🎡 ກຳລັງໝຸນຄັ້ງທີ ${i + 1}/3...`;
 
+        const spinSeq = Date.now() + i;
+        await writeRoomState({
+          ...roomState,
+          phase: 'closed',
+          wheelSpin: {
+            seq: spinSeq,
+            index: i,
+            orderIds: currentWheelOrder.map(s => s.id),
+            targetId,
+            durationMs: 10000,
+            resultsSoFar: [...results]
+          }
+        });
+        
         const landed = await spinWheelOnce(currentWheelOrder, targetId, 10000);
         results.push(landed.id);
         renderDiceSlot(document.getElementById(`dealerDie${i}`), landed.id, false);
