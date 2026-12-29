@@ -168,6 +168,13 @@
       </div>
     </main>
 
+    <!-- QR Code Card -->
+        <div class="panel p-3 flex flex-col items-center justify-center text-center gap-2">
+          <div class="text-xs font-bold gold-text">📱 ສະແກນເພື່ອເຂົ້າຫຼິ້ນ</div>
+          <div id="dealerQrContainer" class="bg-white p-2 rounded-xl shadow cursor-pointer" title="ກົດເພື່ອຂະຫຍາຍ"></div>
+          <div class="text-xs text-emerald-100">ລະຫັດຫ້ອງ: <span id="dealerQrRoomLabel" class="font-extrabold gold-text tracking-widest">-</span></div>
+        </div>
+    
     <!-- DEALER VIEW -->
     <main id="dealerView" class="hidden-view flex flex-col gap-3">
       <!-- Top Control Bar -->
@@ -215,8 +222,8 @@
       </div>
 
       <!-- Dice Table + QR -->
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-3">
-        <div class="lg:col-span-3 panel p-4 flex flex-col items-center justify-center gap-3">
+      <div>
+        <div class="panel p-4 flex flex-col items-center justify-center gap-3">
           <div class="w-full flex items-center justify-between text-xs sm:text-sm">
             <span class="px-3 py-1 rounded-full bg-emerald-950 border border-yellow-400/50 font-bold gold-text">
               ຮອບທີ <span id="dealerRoundNum">1</span>
@@ -250,15 +257,9 @@
             ກຳລັງເປີດຮັບແທງ • ຜູ້ຫຼິ້ນສາມາດກົດວາງເງິນໄດ້
           </div>
 
-          <!-- Controls -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full max-w-md">
-            <button id="toggleBetPhaseBtn" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow">
-              🔒 ປິດຮັບແທງ
-            </button>
-            <button id="revealDiceBtn" class="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm shadow">
-              🥣 ເປີດຖ້ວຍ / ສະແດງຜົນ
-            </button>
-            <button id="rollDiceBtn" class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow">
+         <!-- Controls -->
+          <div class="w-full max-w-md">
+            <button id="rollDiceBtn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-extrabold text-lg sm:text-xl shadow-xl active:scale-[0.98] transition">
               🎡 ໝຸນວົງລໍ້ (3 ຄັ້ງ)
             </button>
           </div>
@@ -266,14 +267,6 @@
             ▶️ ເລີ່ມຮອບໃໝ່ (ເປີດຮັບແທງ)
           </button>
         </div>
-
-        <!-- QR Code Card -->
-        <div class="panel p-3 flex flex-col items-center justify-center text-center gap-2">
-          <div class="text-xs font-bold gold-text">📱 ສະແກນເພື່ອເຂົ້າຫຼິ້ນ</div>
-          <div id="dealerQrContainer" class="bg-white p-2 rounded-xl shadow cursor-pointer" title="ກົດເພື່ອຂະຫຍາຍ"></div>
-          <div class="text-xs text-emerald-100">ລະຫັດຫ້ອງ: <span id="dealerQrRoomLabel" class="font-extrabold gold-text tracking-widest">-</span></div>
-        </div>
-      </div>
 
       <!-- Settlement Breakdown Card (Dealer) -->
       <div id="dealerSettlementCard" class="hidden-view panel p-4 border-2 border-yellow-400/70">
@@ -1126,10 +1119,13 @@
 
       const phaseBadge = document.getElementById('dealerPhaseBadge');
       const statusText = document.getElementById('dealerStatusText');
-      const toggleBtn = document.getElementById('toggleBetPhaseBtn');
+      const toggleBtn = document.getElementById('null');
       const nextRoundBtn = document.getElementById('nextRoundBtn');
-      const revealBtn = document.getElementById('revealDiceBtn');
+      const revealBtn = document.getElementById('null');
 
+      if (toggleBtn) toggleBtn.textContent = roomState.phase === 'betting' ? '🔒 ປິດຮັບແທງ' : '🟢 ເປີດຮັບແທງ';
+      if (revealBtn) revealBtn.classList.remove('hidden-view');
+      
       if (roomState.phase === 'betting') {
         phaseBadge.className = 'px-3 py-1 rounded-full bg-emerald-600 text-white font-bold';
         phaseBadge.textContent = '🟢 ເປີດຮັບແທງ';
@@ -1160,9 +1156,19 @@
       }
 
       const d = roomState.dice || ['tiger', 'gourd', 'crab'];
-      renderDiceSlot(document.getElementById('dealerDie0'), d[0]);
-      renderDiceSlot(document.getElementById('dealerDie1'), d[1]);
-      renderDiceSlot(document.getElementById('dealerDie2'), d[2]);
+      const dealerSpinRes = (roomState.wheelSpin && Array.isArray(roomState.wheelSpin.resultsSoFar))
+        ? roomState.wheelSpin.resultsSoFar
+        : [];
+      for (let k = 0; k < 3; k++) {
+        const el = document.getElementById(`dealerDie${k}`);
+        if (roomState.phase === 'revealed') {
+          renderDiceSlot(el, d[k], false);
+        } else if (dealerSpinRes[k]) {
+          renderDiceSlot(el, dealerSpinRes[k], false);
+        } else {
+          renderDiceSlot(el, '', true);
+        }
+      }
       if (typeof drawWheelCanvas === 'function' && !isWheelSpinning) {
         drawWheelCanvas(currentWheelOrder, currentWheelAngle);
       }
@@ -1320,10 +1326,21 @@
       }
 
       const d = roomState.dice || ['tiger', 'gourd', 'crab'];
-      const showDice = roomState.phase === 'revealed';
-      renderDiceSlot(document.getElementById('playerDie0'), d[0], !showDice);
-      renderDiceSlot(document.getElementById('playerDie1'), d[1], !showDice);
-      renderDiceSlot(document.getElementById('playerDie2'), d[2], !showDice);
+      const d = roomState.dice || ['tiger', 'gourd', 'crab'];
+      const showAllDice = roomState.phase === 'revealed';
+      const spinResults = (roomState.wheelSpin && Array.isArray(roomState.wheelSpin.resultsSoFar))
+        ? roomState.wheelSpin.resultsSoFar
+        : [];
+      for (let k = 0; k < 3; k++) {
+        const el = document.getElementById(`playerDie${k}`);
+        if (showAllDice) {
+          renderDiceSlot(el, d[k], false);
+        } else if (spinResults[k]) {
+          renderDiceSlot(el, spinResults[k], false);
+        } else {
+          renderDiceSlot(el, '', true);
+        }
+      }
 
       // Mode buttons
       const modeS = document.getElementById('modeSingleBtn');
@@ -1616,7 +1633,7 @@
       isWheelSpinning = true;
 
       const rollBtn = document.getElementById('rollDiceBtn');
-      const revealBtn = document.getElementById('revealDiceBtn');
+      const revealBtn = document.getElementById('null');
       const infoEl = document.getElementById('wheelSpinInfo');
       const countdownEl = document.getElementById('wheelCountdownBadge');
       if (rollBtn) rollBtn.disabled = true;
@@ -1992,13 +2009,13 @@
         }
       });
 
-      document.getElementById('toggleBetPhaseBtn').addEventListener('click', async () => {
+      document.getElementById('null').addEventListener('click', async () => {
         const nextPhase = roomState.phase === 'betting' ? 'closed' : 'betting';
         await writeRoomState({ ...roomState, phase: nextPhase });
       });
 
       document.getElementById('rollDiceBtn').addEventListener('click', handleRollDice);
-      document.getElementById('revealDiceBtn').addEventListener('click', () => handleRevealDice());
+      document.getElementById('null').addEventListener('click', () => handleRevealDice());
       document.getElementById('nextRoundBtn').addEventListener('click', handleNextRound);
 
       // Player Join Gate
@@ -2083,6 +2100,17 @@
         await syncMyPlayerBets();
         showToast('🔁 ແທງຊ້ຳຮອບກ່ອນແລ້ວ!', 'success');
       });
+      const toggleBetBtnEl = document.getElementById('toggleBetPhaseBtn');
+      if (toggleBetBtnEl) {
+        toggleBetBtnEl.addEventListener('click', async () => {
+          const nextPhase = roomState.phase === 'betting' ? 'closed' : 'betting';
+          await writeRoomState({ ...roomState, phase: nextPhase });
+        });
+      }
+      const revealDiceBtnEl = document.getElementById('revealDiceBtn');
+      if (revealDiceBtnEl) {
+        revealDiceBtnEl.addEventListener('click', () => handleRevealDice());
+      }
     }
 
     async function boot() {
