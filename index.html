@@ -141,17 +141,10 @@
       <h2 class="text-xl sm:text-2xl font-bold gold-text">ເຂົ້າຮ່ວມຫ້ອງເກມປູປານ້ຳເຕົ້າ</h2>
       <p class="text-xs sm:text-sm text-emerald-100/80 mt-1 mb-4">ໃສ່ລະຫັດຫ້ອງໃຫ້ກົງກັນ ແລ້ວເລືອກບົດບາດເພື່ອຫຼິ້ນຮ່ວມກັນຫຼາຍເຄື່ອງ</p>
 
-      <div class="max-w-xs mx-auto mb-5">
-        <label class="block text-xs text-emerald-200 mb-1 text-left">ລະຫັດຫ້ອງ (Room Code):</label>
-        <div class="flex gap-2">
-          <input id="landingRoomInput" type="text" maxlength="10" placeholder="ເຊັ່ນ 482915"
-            class="flex-1 text-center font-bold tracking-widest uppercase text-lg px-3 py-2 rounded-xl bg-emerald-950/90 border-2 border-yellow-500/60 text-yellow-300 focus:outline-none focus:border-yellow-300" />
-          <button id="landingRandomCodeBtn" type="button" title="ສຸ່ມລະຫັດ 6 ໂຕ"
-            class="px-3 py-2 rounded-xl bg-yellow-500/20 border border-yellow-400/60 text-yellow-200 hover:bg-yellow-500/30 font-bold">
-            🎲
-          </button>
+      <!-- ຊ່ອນຊ່ອງລະຫັດຫ້ອງເກົ່າໃນໜ້າແລກ ເພື່ອບໍ່ໃຫ້ກະທົບໂຄ້ດ JS -->
+        <div class="hidden-view">
+          <input id="landingRoomInput" type="text" value="LAO88" />
         </div>
-      </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <button id="enterDealerBtn" class="p-5 rounded-2xl bg-gradient-to-b from-amber-700/60 to-amber-950/80 border-2 border-yellow-400/70 hover:scale-[1.02] transition text-center">
@@ -534,7 +527,7 @@
       { id: 'crab', name: 'ປູ', emoji: '🦀' },
       { id: 'shrimp', name: 'ກຸ້ງ', emoji: '🦐' }
     ];
-    const INITIAL_BALANCE = 1000000;
+    const DEALER_ROTATE_EVERY = 10;
     const DEALER_CREATE_PIN = '1996';
 
     function getSymbolById(id) {
@@ -1771,8 +1764,8 @@
       const codeInput = document.getElementById('newRoomCodeInput').value.trim().toUpperCase();
       const errEl = document.getElementById('newRoomErrorMsg');
       const pinInput = (document.getElementById('dealerPinInput')?.value || '').trim();
-      if (pinInput !== DEALER_CREATE_PIN) {
-        errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ! ສະເພາະຜູ້ທີ່ຮູ້ລະຫັດເທົ່ານັ້ນຈຶ່ງສ້າງຫ້ອງໄດ້';
+      if (pinInput !== '1996') {
+        errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ! ກະລຸນາປ້ອນລະຫັດ 1996';
         errEl.classList.remove('hidden-view');
         return;
       }
@@ -1952,16 +1945,8 @@
         document.getElementById('landingRoomInput').value = generateUnique6DigitRoomCode();
       });
 
-      document.getElementById('enterDealerBtn').addEventListener('click', async () => {
-        const code = document.getElementById('landingRoomInput').value.trim().toUpperCase() || generateUnique6DigitRoomCode();
-        currentRoom = code;
-        currentRole = 'dealer';
-        safeUpdateUrl(currentRoom, 'dealer');
-        subscribeToRoom(currentRoom);
-        renderAll();
-        updateDealerQrCode();
-        // ຖ້າຍັງບໍ່ແມ່ນເຈົ້າມືຂອງຫ້ອງນີ້ ໃຫ້ເປີດໜ້າຕ່າງໃສ່ຊື່ + ລະຫັດ 1996 ກ່ອນສະເໝີ
-        if (roomState.dealerId !== deviceId) openNewRoomModal();
+      document.getElementById('enterDealerBtn').addEventListener('click', () => {
+        openNewRoomModal();
       });
 
       document.getElementById('enterPlayerBtn').addEventListener('click', () => {
