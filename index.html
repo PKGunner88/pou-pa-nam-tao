@@ -1646,7 +1646,7 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
 
     const WHEEL_COLORS = ['#065f46', '#92400e', '#115e59', '#9a3412', '#1e3a8a', '#7c2d12'];
 
-    const SLOTS_PER_SYMBOL = 3; // 4 = ລວມ 24 ຫ້ອງ (ຖ້າຢາກໄດ້ 18 ຫ້ອງ ໃຫ້ປ່ຽນເປັນ 3)
+    const SLOTS_PER_SYMBOL = 2;
 
     // ສ້າງ array ທັງໝົດ 24 ຫ້ອງ ແລ້ວສຸ່ມສະຫຼັບຕຳແໜ່ງ (ຫ້ອງສັດດຽວກັນຢູ່ຕິດກັນໄດ້)
     function buildRandomWheelOrder() {
@@ -1745,8 +1745,9 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         let delta = desiredMod - currentMod;
         if (delta < 0) delta += Math.PI * 2;
         const finalAngle = startAngleVal + (fullSpins * Math.PI * 2) + delta;
-        let lastTickSlice = -1;
-
+       let lastTickSlice = -1;
+        const startTime = performance.now();
+        
         function frame(now) {
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / durationMs);
