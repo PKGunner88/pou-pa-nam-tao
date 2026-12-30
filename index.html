@@ -533,6 +533,7 @@
       { id: 'shrimp', name: 'ກຸ້ງ', emoji: '🦐' }
     ];
     const INITIAL_BALANCE = 1000000;
+    const DEALER_ROTATE_EVERY = 10;
     function getRotateEvery() {
       const val = parseInt(roomState?.rotateEvery, 10);
       return (!isNaN(val) && val >= 1) ? val : DEALER_ROTATE_EVERY;
