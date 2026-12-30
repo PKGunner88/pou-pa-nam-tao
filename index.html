@@ -1827,7 +1827,7 @@
         }
       }
 
-      await writeRoomState(confirmedPlayers: {},nextState);
+     await writeRoomState({ ...nextState, confirmedPlayers: {} });
       applyDealerRoleSwitch(prevDealerId, nextState.dealerId, nextState.dealerName);
       renderAll();
     }
