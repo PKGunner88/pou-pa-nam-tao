@@ -646,6 +646,7 @@
     let currentRole = ''; // '' | 'dealer' | 'player'
     let playerName = localStorage.getItem('ppnt_last_player_name') || '';
     let hasJoinedRoom = false;
+    let myJoinedAt = 0;
 
     let useFirebase = false;
     let fb = null; // { db, auth, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot }
@@ -1341,18 +1342,19 @@
 
     function renderPlayerView() {
       // ຖ້າຜູ້ຫຼິ້ນຄົນນີ້ຖືກເຈົ້າມືກົດລຶບອອກຈາກຫ້ອງ ໃຫ້ດີດກັບໄປໜ້າທຳອິດທັນທີ
-      if (currentRole === 'player' && roomState.kickedPlayers && roomState.kickedPlayers[deviceId]) {
-        cleanupListeners();
-        currentRoom = '';
-        currentRole = '';
-        hasJoinedRoom = false;
-        pendingSingleBets = {};
-        pendingComboBets = {};
-        safeUpdateUrl('', '');
-        renderAll();
-        showToast('⚠️ ທ່ານຖືກເຈົ້າມືລຶບອອກຈາກຫ້ອງແລ້ວ', 'warn');
-        return;
-      }
+      const kickedAt = Number(roomState.kickedPlayers && roomState.kickedPlayers[deviceId]) || 0;
+if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
+  cleanupListeners();
+  currentRoom = '';
+  currentRole = '';
+  hasJoinedRoom = false;
+  pendingSingleBets = {};
+  pendingComboBets = {};
+  safeUpdateUrl('', '');
+  renderAll();
+  showToast('⚠️ ທ່ານຖືກເຈົ້າມືລຶບອອກຈາກຫ້ອງແລ້ວ', 'warn');
+  return;
+}
       const myKey = deviceId || playerName;
       const isMeConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[myKey]);
       const confirmBtn = document.getElementById('confirmBetBtn');
@@ -1991,11 +1993,17 @@
       }
 
       errEl.classList.add('hidden-view');
-      playerName = nameVal;
-      localStorage.setItem('ppnt_last_player_name', nameVal);
-      hasJoinedRoom = true;
-      currentRole = 'player';
-      safeUpdateUrl(currentRoom, 'player');
+    playerName = nameVal;
+    localStorage.setItem('ppnt_last_player_name', nameVal);
+    hasJoinedRoom = true;
+    myJoinedAt = Date.now();
+    if (roomState && roomState.kickedPlayers && roomState.kickedPlayers[deviceId]) {
+      const updatedKicked = { ...roomState.kickedPlayers };
+      delete updatedKicked[deviceId];
+      await writeRoomState({ ...roomState, kickedPlayers: updatedKicked });
+    }
+    currentRole = 'player';
+    safeUpdateUrl(currentRoom, 'player');
 
       const existingMe = playersMap[deviceId];
       localBalance = existingMe ? Number(existingMe.balance ?? INITIAL_BALANCE) : INITIAL_BALANCE;
