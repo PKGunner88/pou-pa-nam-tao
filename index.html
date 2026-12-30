@@ -2269,7 +2269,7 @@
       }
       renderAll();
     }
-    async function kickPlayer(pKey, pName) {
+    window.kickPlayer = async function(pKey, pName) {
       if (!confirm(`ຕ້ອງການລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກຈາກຫ້ອງບໍ່?`)) return;
 
       const newConfirmed = { ...(roomState.confirmedPlayers || {}) };
@@ -2284,12 +2284,10 @@
         return itemId !== pKey && itemName !== pName;
       });
 
-      // ລຶບອອກຈາກຕົວແປ playersMap ທັນທີ
       if (playersMap && playersMap[pKey]) {
         delete playersMap[pKey];
       }
 
-      // ລຶບເອກະສານຜູ້ຫຼິ້ນອອກຈາກ Firestore (ຖ້າກຳລັງເຊື່ອມຕໍ່ Firebase)
       try {
         if (typeof db !== 'undefined' && db && typeof fsMod !== 'undefined' && fsMod?.deleteDoc && fsMod?.doc) {
           await fsMod.deleteDoc(fsMod.doc(db, 'rooms', currentRoom, 'players', pKey));
@@ -2307,7 +2305,7 @@
 
       renderAll();
       showToast(`🗑️ ລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກຈາກຫ້ອງແລ້ວ`, 'success');
-    }
+    };
     function getUnconfirmedPlayers() {
       const confirmed = roomState.confirmedPlayers || {};
       const entries = (typeof playersMap === 'object' && playersMap !== null)
