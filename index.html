@@ -1674,7 +1674,7 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
       const cx = w / 2;
       const cy = h / 2;
       const radius = Math.min(cx, cy) - 6;
-      const n = order.length || 6;
+      const n = (symbolsOrder && symbolsOrder.length) || 6;
       const sliceAngle = (Math.PI * 2) / n;
       const isDense = n > 12;
       ctx.font = isDense ? 'bold 16px sans-serif' : 'bold 28px sans-serif';
