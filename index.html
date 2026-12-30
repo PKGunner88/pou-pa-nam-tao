@@ -2245,12 +2245,16 @@
     }
     function getUnconfirmedPlayers() {
       const confirmed = roomState.confirmedPlayers || {};
-      const list = Array.isArray(roomPlayers) ? roomPlayers : (Array.isArray(playersList) ? playersList : []);
-      return list.filter(p => {
-        if (!p || p.name === roomState.dealerName) return false;
-        const pKey = p.deviceId || p.id || p.name;
-        return !confirmed[pKey];
-      });
+      const entries = (typeof playersMap === 'object' && playersMap !== null)
+        ? Object.entries(playersMap)
+        : [];
+      return entries
+        .filter(([id, p]) => {
+          if (!p || p.name === roomState.dealerName) return false;
+          const pKey = p.deviceId || p.id || id || p.name;
+          return !confirmed[pKey] && !confirmed[id];
+        })
+        .map(([id, p]) => p);
     }
 
     boot();
