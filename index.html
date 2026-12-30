@@ -1306,9 +1306,10 @@
             ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white">✅ ຢືນຢັນແລ້ວ</span>`
             : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/90 text-white">⏳ ລໍຖ້າຢືນຢັນ</span>`);
 
+      const safeName = String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       const kickBtn = isDealerRow
         ? ''
-        : `<button onclick="kickPlayer('${pKey}', '${p.name.replace(/'/g, "\\'")}')" class="ml-2 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ ລຶບ</button>`;
+        : `<button onclick="kickPlayer('${pKey}', '${safeName}')" class="ml-2 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ ລຶບ</button>`;
 
       const rollBtn = document.getElementById('rollDiceBtn');
       const unconfirmed = getUnconfirmedPlayers();
@@ -1909,7 +1910,7 @@
       subscribeToRoom(currentRoom);
       updateDealerQrCode();
       document.getElementById('newRoomModal').classList.add('hidden-view');
-      showToast(`🆕 ສ້າງຫ້ອງ ${currentRoom} ສຳເລັດ! (ລ້າງຂໍ້ມູນເກົ່າແລ້ວ)`, 'success');
+      (`🆕 ສ້າງຫ້ອງ ${currentRoom} ສຳເລັດ! (ລ້າງຂໍ້ມູນເກົ່າແລ້ວ)`, 'success');
     }
 
     async function joinAsPlayer() {
