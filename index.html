@@ -1747,8 +1747,6 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         const finalAngle = startAngleVal + (fullSpins * Math.PI * 2) + delta;
         let lastTickSlice = -1;
 
-ຫຼັງຈາກນັ້ນ ຖ້າຢາກໃຫ້ຂ້ອຍຊີ້ຈຸດວາງບລັອກສຽງ *ຕິກ-ຕິກ* ແລະ `suspenseEase(t)` ໃຫ້ຕົງແຖວ ໃຫ້ເລື່ອນຖ່າຍຮູບຊ່ວງແຖວ **1753–1780** ສົ່ງມາໄດ້ເລີຍ.
-
         function frame(now) {
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / durationMs);
