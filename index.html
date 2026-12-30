@@ -1265,10 +1265,11 @@
           }).join(' • ');
 
       // Players List
-      document.getElementById('dealerPlayerCount').textContent = pList.length;
       const entries = Object.entries(playersMap || {});
       const countEl = document.getElementById('dealerPlayerCount'); // ຫຼື ຕົວແປສະແດງຈຳນວນເດີມ
       if (countEl) countEl.textContent = entries.length;
+      const playersListEl = document.getElementById('dealerPlayersList'); // ປ່ຽນຊື່ໃນ '' ໃຫ້ກົງກັບ id ໃນຂໍ້ 1
+      if (!playersListEl) return;
 
       if (entries.length === 0) {
         playersListEl.innerHTML = `<div class="text-center text-emerald-300/60 py-6 text-sm">ຍັງບໍ່ມີຜູ້ຫຼິ້ນເຂົ້າຫ້ອງ...</div>`;
