@@ -1270,7 +1270,7 @@
       if (pList.length === 0) {
         playersEl.innerHTML = `<div class="text-emerald-200/70 text-center py-3">ຍັງບໍ່ມີຜູ້ຫຼິ້ນເຂົ້າຫ້ອງ...</div>`;
       } else {
-        players.map(p => {
+        Object.values(playersMap || {}).map(p => {
         const pKey = p.deviceId || p.id || p.name;
         const isDealerRow = (p.name === roomState.dealerName);
         const isConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[pKey]);
