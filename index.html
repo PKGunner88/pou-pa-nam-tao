@@ -1549,42 +1549,44 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         return;
       }
 
-      const maxSingle = getMaxSingleBet();
-      const currentSingle = Number(pendingSingleBets[symId] || 0);
-      if (maxSingle > 0 && currentSingle + amountToAdd > maxSingle) {
-        showToast(`⚠️ ແທງດ່ຽວສູງສຸດບໍ່ເກີນ ${maxSingle.toLocaleString()} ກີບ / 1 ໂຕ`, 'warn');
-        return;
-      }
-
       if (betMode === 'single') {
-        localBalance -= chipVal;
-        pendingSingleBets[symId] = (pendingSingleBets[symId] || 0) + chipVal;
-        playTone(620, 0.06);
-        await syncMyPlayerBets();
-      } else {
+     const maxSingle = getMaxSingleBet();
+     const currentSingle = Number(pendingSingleBets[symId] || 0);
+     if (maxSingle > 0 && currentSingle + chipVal > maxSingle) {
+       showToast(`⚠️ ແທງດ່ຽວສູງສຸດບໍ່ເກີນ ${maxSingle.toLocaleString()} ກີບ / 1 ໂຕ`, 'warn');
+       return;
+     }
+     localBalance -= chipVal;
+     pendingSingleBets[symId] = currentSingle + chipVal;
+     playTone(620, 0.06);
+     await syncMyPlayerBets();
+   } else {
         if (comboPick.includes(symId)) {
           comboPick = comboPick.filter(x => x !== symId);
           renderPlayerView();
           return;
         }
-        const maxCombo = getMaxComboBet();
-      const currentCombo = Number(pendingComboBets[comboKey] || 0);
-      if (maxCombo > 0 && currentCombo + amountToAdd > maxCombo) {
+        
+        comboPick.push(symId);
+    if (comboPick.length === 2) {
+      const sorted = [...comboPick].sort().join('|');
+      const maxCombo = getMaxComboBet();
+      const currentCombo = Number(pendingComboBets[sorted] || 0);
+      if (maxCombo > 0 && currentCombo + chipVal > maxCombo) {
+        comboPick = [];
+        renderPlayerView();
         showToast(`⚠️ ແທງຄວບສູງສຸດບໍ່ເກີນ ${maxCombo.toLocaleString()} ກີບ / 1 ຄູ່`, 'warn');
         return;
       }
-        comboPick.push(symId);
-        if (comboPick.length === 2) {
-          const sorted = [...comboPick].sort().join('|');
-          comboPick = [];
-          localBalance -= chipVal;
-          pendingComboBets[sorted] = (pendingComboBets[sorted] || 0) + chipVal;
-          playTone(720, 0.09);
-          await syncMyPlayerBets();
-        } else {
-          playTone(500, 0.05);
-          renderPlayerView();
-        }
+      comboPick = [];
+      localBalance -= chipVal;
+      pendingComboBets[sorted] = currentCombo + chipVal;
+      playTone(720, 0.09);
+      await syncMyPlayerBets();
+    } else {
+      playTone(500, 0.05);
+      renderPlayerView();
+    }
       }
     }
 
