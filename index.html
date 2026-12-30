@@ -930,7 +930,7 @@
         hasJoinedRoom = true;
         safeUpdateUrl(currentRoom, 'dealer');
         updateDealerQrCode();
-        showToast('👑 ຮອດຄິວທ່ານເປັນເຈົ້າມືແລ້ວ! (ນັບຮອບ ${getRotateEvery()})', 'success');
+        showToast(`👑 ຮອດຄິວທ່ານເປັນເຈົ້າມືແລ້ວ! (ນັບຮອບ ${getRotateEvery()})`);
         return;
       }
 
@@ -1340,6 +1340,19 @@
     }
 
     function renderPlayerView() {
+      // ຖ້າຜູ້ຫຼິ້ນຄົນນີ້ຖືກເຈົ້າມືກົດລຶບອອກຈາກຫ້ອງ ໃຫ້ດີດກັບໄປໜ້າທຳອິດທັນທີ
+      if (currentRole === 'player' && roomState.kickedPlayers && roomState.kickedPlayers[deviceId]) {
+        cleanupListeners();
+        currentRoom = '';
+        currentRole = '';
+        hasJoinedRoom = false;
+        pendingSingleBets = {};
+        pendingComboBets = {};
+        safeUpdateUrl('', '');
+        renderAll();
+        showToast('⚠️ ທ່ານຖືກເຈົ້າມືລຶບອອກຈາກຫ້ອງແລ້ວ', 'warn');
+        return;
+      }
       const myKey = deviceId || playerName;
       const isMeConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[myKey]);
       const confirmBtn = document.getElementById('confirmBetBtn');
@@ -1358,6 +1371,19 @@
           confirmBtn.className = 'w-full max-w-md py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg transition';
         }
       }
+      // ລັອກກະດານແທງເມື່ອກົດຢືນຢັນແລ້ວ (ປົດລັອກເມື່ອກົດປຸ່ມແກ້ໄຂ)
+   const betLockIds = ['playerBetBoard', 'chipSelector', 'repeatBetBtn', 'clearBetBtn'];
+   betLockIds.forEach(elId => {
+     const el = document.getElementById(elId);
+     if (!el) return;
+     if (isMeConfirmed && roomState.phase === 'betting') {
+       el.classList.add('opacity-50', 'pointer-events-none');
+       if (el.tagName === 'BUTTON') el.disabled = true;
+     } else {
+       el.classList.remove('opacity-50', 'pointer-events-none');
+       if (el.tagName === 'BUTTON') el.disabled = false;
+     }
+   });
       const gate = document.getElementById('playerJoinGate');
       const area = document.getElementById('playerGameArea');
       document.getElementById('gateDeviceBadge').textContent = getShortDeviceTag(deviceId);
@@ -1905,6 +1931,7 @@
       fresh.turnOrder = [{ id: deviceId, name: nameInput, isHost: true, joinedAt: Date.now() }];
       fresh.rotateEvery = rotateEveryVal;
       fresh.confirmedPlayers = {};
+      fresh.kickedPlayers = {};
       lastSeenResetAt = fresh.roomResetAt;
 
       await writeRoomState(fresh, true);
@@ -2244,23 +2271,42 @@
     }
     async function kickPlayer(pKey, pName) {
       if (!confirm(`ຕ້ອງການລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກຈາກຫ້ອງບໍ່?`)) return;
+
       const newConfirmed = { ...(roomState.confirmedPlayers || {}) };
       delete newConfirmed[pKey];
 
-      const newTurnOrder = (roomState.turnOrder || []).filter(n => n !== pName);
-      // ລຶບອອກຈາກລາຍຊື່ໃນ Firestore / Local
-      if (typeof removePlayerFromStorage === 'function') {
-        await removePlayerFromStorage(pKey, pName);
-      } else if (Array.isArray(playersList)) {
-        playersList = playersList.filter(p => (p.deviceId || p.id || p.name) !== pKey && p.name !== pName);
+      const newKicked = { ...(roomState.kickedPlayers || {}) };
+      newKicked[pKey] = Date.now();
+
+      const newTurnOrder = (roomState.turnOrder || []).filter(item => {
+        const itemId = (typeof item === 'object' && item !== null) ? item.id : item;
+        const itemName = (typeof item === 'object' && item !== null) ? item.name : item;
+        return itemId !== pKey && itemName !== pName;
+      });
+
+      // ລຶບອອກຈາກຕົວແປ playersMap ທັນທີ
+      if (playersMap && playersMap[pKey]) {
+        delete playersMap[pKey];
+      }
+
+      // ລຶບເອກະສານຜູ້ຫຼິ້ນອອກຈາກ Firestore (ຖ້າກຳລັງເຊື່ອມຕໍ່ Firebase)
+      try {
+        if (typeof db !== 'undefined' && db && typeof fsMod !== 'undefined' && fsMod?.deleteDoc && fsMod?.doc) {
+          await fsMod.deleteDoc(fsMod.doc(db, 'rooms', currentRoom, 'players', pKey));
+        }
+      } catch (err) {
+        console.warn('Delete player doc error:', err);
       }
 
       await writeRoomState({
         ...roomState,
         confirmedPlayers: newConfirmed,
+        kickedPlayers: newKicked,
         turnOrder: newTurnOrder
       });
-      showToast(`🗑️ ລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກແລ້ວ`, 'success');
+
+      renderAll();
+      showToast(`🗑️ ລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກຈາກຫ້ອງແລ້ວ`, 'success');
     }
     function getUnconfirmedPlayers() {
       const confirmed = roomState.confirmedPlayers || {};
