@@ -480,6 +480,11 @@
           </div>
         </div>
         <div>
+          <label class="block text-xs text-amber-200 mb-1">🔄 ຈຳນວນຮອບເປັນເຈົ້າມື (ປ່ຽນຄົນທຸກໆຈັກຮອບ):</label>
+          <input id="dealerRotateEveryInput" type="number" min="1" max="100" value="10"
+            class="w-full px-3 py-2 rounded-xl bg-emerald-950 border-2 border-emerald-500/70 text-yellow-300 font-bold text-center focus:outline-none focus:border-yellow-300" />
+        </div>
+        <div>
           <label class="block text-xs text-amber-200 mb-1">🔐 ລະຫັດສ້າງຫ້ອງເຈົ້າມື (ສຳລັບຜູ້ສ້າງຫ້ອງເທົ່ານັ້ນ):</label>
           <input id="dealerPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="ປ້ອນລະຫັດຜ່ານ..."
             class="w-full px-3 py-2 rounded-xl bg-emerald-950 border-2 border-amber-500/70 text-yellow-300 font-bold tracking-widest text-center focus:outline-none focus:border-yellow-300" />
@@ -528,7 +533,10 @@
       { id: 'shrimp', name: 'ກຸ້ງ', emoji: '🦐' }
     ];
     const INITIAL_BALANCE = 1000000;
-    const DEALER_ROTATE_EVERY = 10;
+    function getRotateEvery() {
+      const val = parseInt(roomState?.rotateEvery, 10);
+      return (!isNaN(val) && val >= 1) ? val : DEALER_ROTATE_EVERY;
+    }
     const DEALER_CREATE_PIN = '1996';
 
     function getSymbolById(id) {
@@ -1112,7 +1120,7 @@
     function renderDealerView() {
       document.getElementById('dealerRoomCodeBadge').textContent = currentRoom || '-';
       document.getElementById('dealerNameBadge').textContent = roomState.dealerName || 'ຍັງບໍ່ໄດ້ຕັ້ງຊື່';
-      document.getElementById('dealerRotationCountBadge').textContent = `${roomState.dealerRoundsCount || 1}/${DEALER_ROTATE_EVERY}`;
+      document.getElementById('dealerRotationCountBadge').textContent = `${roomState.dealerRoundsCount || 1}/${getRotateEvery()}`;
       document.getElementById('dealerQueueText').textContent = getDealerQueueText(roomState);
       document.getElementById('dealerRoundNum').textContent = roomState.roundNumber || 1;
 
@@ -1142,13 +1150,13 @@
       } else {
         phaseBadge.className = 'px-3 py-1 rounded-full bg-cyan-600 text-white font-bold';
         phaseBadge.textContent = '🥣 ເປີດຜົນແລ້ວ';
-        const isLastDealerRound = (roomState.dealerRoundsCount || 1) >= DEALER_ROTATE_EVERY;
+        const isLastDealerRound = (roomState.dealerRoundsCount || 1) >= getRotateEvery();
         if (isLastDealerRound) {
-          statusText.textContent = `ຄົບ ${DEALER_ROTATE_EVERY}/${DEALER_ROTATE_EVERY} ຮອບແລ້ວ! ກົດປຸ່ມດ້ານລຸ່ມເພື່ອປ່ຽນເຈົ້າມື & ສະຫຼັບເປັນຜູ້ຫຼິ້ນ`;
-          nextRoundBtn.textContent = `🔄 ຄົບ ${DEALER_ROTATE_EVERY} ຮອບແລ້ວ! ປ່ຽນເຈົ້າມື & ເລີ່ມຮອບໃໝ່`;
+          statusText.textContent = `ຄົບ ${getRotateEvery()}/${getRotateEvery()} ຮອບແລ້ວ! ກົດປຸ່ມດ້ານລຸ່ມເພື່ອປ່ຽນເຈົ້າມື & ສະຫຼັບເປັນຜູ້ຫຼິ້ນ`;
+          nextRoundBtn.textContent = `🔄 ຄົບ ${getRotateEvery()} ຮອບແລ້ວ! ປ່ຽນເຈົ້າມື & ເລີ່ມຮອບໃໝ່`;
         } else {
-          statusText.textContent = `ສະແດງຜົນແລ້ວ (ຮອບເຈົ້າມື ${roomState.dealerRoundsCount || 1}/${DEALER_ROTATE_EVERY}) • ກົດເລີ່ມຮອບໃໝ່`;
-          nextRoundBtn.textContent = `▶️ ເລີ່ມຮອບໃໝ່ (ຮອບເຈົ້າມື ${(roomState.dealerRoundsCount || 1) + 1}/${DEALER_ROTATE_EVERY})`;
+          statusText.textContent = `ສະແດງຜົນແລ້ວ (ຮອບເຈົ້າມື ${roomState.dealerRoundsCount || 1}/${getRotateEvery()}) • ກົດເລີ່ມຮອບໃໝ່`;
+          nextRoundBtn.textContent = `▶️ ເລີ່ມຮອບໃໝ່ (ຮອບເຈົ້າມື ${(roomState.dealerRoundsCount || 1) + 1}/${getRotateEvery()})`;
         }
         if (toggleBtn) toggleBtn.textContent = '🟢 ເປີດຮັບແທງ';
         nextRoundBtn.classList.remove('hidden-view');
@@ -1294,7 +1302,7 @@
       document.getElementById('playerRoomCodeBadge').textContent = currentRoom;
       document.getElementById('playerNameDisplay').textContent = playerName || 'ຜູ້ຫຼິ້ນ';
       document.getElementById('playerDealerNameBadge').textContent = roomState.dealerName || '-';
-      document.getElementById('playerRotationCountBadge').textContent = `${roomState.dealerRoundsCount || 1}/${DEALER_ROTATE_EVERY}`;
+      document.getElementById('playerRotationCountBadge').textContent = `${roomState.dealerRoundsCount || 1}/${getRotateEvery()}`;
       document.getElementById('playerQueueText').textContent = getDealerQueueText(roomState);
       document.getElementById('playerRoundNum').textContent = roomState.roundNumber || 1;
       document.getElementById('playerBalanceDisplay').textContent = formatKip(localBalance);
@@ -1627,10 +1635,18 @@
     }
 
     async function handleRollDice() {
+      if (roomState.phase === 'revealed') {
+        showToast('ກະລຸນາກົດປຸ່ມ "ເລີ່ມຮອບໃໝ່" ກ່ອນໝຸນວົງລໍ້!', 'warn');
+        return;
+      }
       if (isWheelSpinning) return;
       isWheelSpinning = true;
 
       const rollBtn = document.getElementById('rollDiceBtn');
+        if (rollBtn && !isWheelSpinning) {
+          rollBtn.disabled = false;
+          rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
       const revealBtn = document.getElementById('null');
       const infoEl = document.getElementById('wheelSpinInfo');
       const countdownEl = document.getElementById('wheelCountdownBadge');
@@ -1729,7 +1745,7 @@
       nextState.roundNumber = (nextState.roundNumber || 1) + 1;
 
       const currentCount = Number(nextState.dealerRoundsCount || 1);
-      if (currentCount >= DEALER_ROTATE_EVERY) {
+      if (currentCount >= getRotateEvery()) {
         nextState = await rotateDealerNow(true);
       } else {
         nextState.dealerRoundsCount = currentCount + 1;
@@ -1754,6 +1770,8 @@
    function openNewRoomModal() {
       document.getElementById('firstDealerNameInput').value = playerName || roomState.dealerName || '';
       document.getElementById('newRoomCodeInput').value = generateUnique6DigitRoomCode();
+      const rotateEl = document.getElementById('dealerRotateEveryInput');
+      if (rotateEl) rotateEl.value = 10;
       const pinEl = document.getElementById('dealerPinInput');
       if (pinEl) pinEl.value = '';
       document.getElementById('newRoomErrorMsg').classList.add('hidden-view');
@@ -1764,6 +1782,7 @@
       const nameInput = document.getElementById('firstDealerNameInput').value.trim();
       const codeInput = document.getElementById('newRoomCodeInput').value.trim().toUpperCase();
       const errEl = document.getElementById('newRoomErrorMsg');
+      const rotateEveryVal = Math.max(1, parseInt(document.getElementById('dealerRotateEveryInput')?.value, 10) || DEALER_ROTATE_EVERY);
       const pinInput = (document.getElementById('dealerPinInput')?.value || '').trim();
       if (pinInput !== '1996') {
        errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ!';
