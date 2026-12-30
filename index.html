@@ -1028,7 +1028,7 @@
         const ws = incoming.wheelSpin;
         lastSyncedSpinSeq = ws.seq;
         const orderObjs = (ws.orderIds || []).map(id => getSymbolById(id));
-        if (orderObjs.length === 6) {
+        if (orderObjs.length >= 6) {
           isPlayerWheelSpinning = true;
           const pInfo = document.getElementById('playerWheelSpinInfo');
           if (pInfo) pInfo.textContent = `🎡 ກຳລັງໝຸນຄັ້ງທີ ${(ws.index || 0) + 1}/3...`;
@@ -1646,13 +1646,19 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
 
     const WHEEL_COLORS = ['#065f46', '#92400e', '#115e59', '#9a3412', '#1e3a8a', '#7c2d12'];
 
-    function shuffleSymbols(list) {
-      const arr = list.map(x => ({ ...x }));
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
+    const SLOTS_PER_SYMBOL = 3; // 4 = ລວມ 24 ຫ້ອງ (ຖ້າຢາກໄດ້ 18 ຫ້ອງ ໃຫ້ປ່ຽນເປັນ 3)
+
+    // ສ້າງ array ທັງໝົດ 24 ຫ້ອງ ແລ້ວສຸ່ມສະຫຼັບຕຳແໜ່ງ (ຫ້ອງສັດດຽວກັນຢູ່ຕິດກັນໄດ້)
+    function buildRandomWheelOrder() {
+      const pool = [];
+      for (let r = 0; r < SLOTS_PER_SYMBOL; r++) {
+        SYMBOLS.forEach(s => pool.push(s));
       }
-      return arr;
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool;
     }
 
     let lastSyncedSpinSeq = 0;
@@ -1668,7 +1674,11 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
       const cx = w / 2;
       const cy = h / 2;
       const radius = Math.min(cx, cy) - 6;
-      const sliceAngle = (Math.PI * 2) / symbolsOrder.length;
+      const n = order.length || 6;
+      const sliceAngle = (Math.PI * 2) / n;
+      const isDense = n > 12;
+      ctx.font = isDense ? 'bold 16px sans-serif' : 'bold 28px sans-serif';
+// ວາງອີໂມຈິໃຫ້ໃກ້ຂອບນອກຂຶ້ນໜ້ອຍໜຶ່ງ
 
       ctx.clearRect(0, 0, w, h);
       ctx.save();
@@ -1726,7 +1736,8 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         const count = symbolsOrder.length;
         const sliceAngle = (Math.PI * 2) / count;
         const targetIdx = Math.max(0, symbolsOrder.findIndex(s => s.id === targetSymId));
-        const targetCenter = targetIdx * sliceAngle + sliceAngle / 2;
+        const jitter = (Math.random() - 0.5) * sliceAngle * 0.65;
+        const targetCenter = targetIdx * sliceAngle + sliceAngle / 2 + jitter;
         const pointerAngle = -Math.PI / 2;
         const fullSpins = 10;
         const currentMod = ((startAngleVal % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
@@ -1734,14 +1745,14 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         let delta = desiredMod - currentMod;
         if (delta < 0) delta += Math.PI * 2;
         const finalAngle = startAngleVal + (fullSpins * Math.PI * 2) + delta;
-
-        const startTime = performance.now();
         let lastTickSlice = -1;
+
+ຫຼັງຈາກນັ້ນ ຖ້າຢາກໃຫ້ຂ້ອຍຊີ້ຈຸດວາງບລັອກສຽງ *ຕິກ-ຕິກ* ແລະ `suspenseEase(t)` ໃຫ້ຕົງແຖວ ໃຫ້ເລື່ອນຖ່າຍຮູບຊ່ວງແຖວ **1753–1780** ສົ່ງມາໄດ້ເລີຍ.
 
         function frame(now) {
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / durationMs);
-          const eased = 1 - Math.pow(1 - t, 4);
+          const eased = suspenseEase(t);
           const angleNow = startAngleVal + (finalAngle - startAngleVal) * eased;
 
           if (canvasId === 'spinWheelCanvas') currentWheelAngle = angleNow;
@@ -1752,7 +1763,7 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
           const sliceNow = Math.floor(norm / sliceAngle);
           if (sliceNow !== lastTickSlice) {
             lastTickSlice = sliceNow;
-            playTone(760, 0.025, 'triangle');
+            playTone(t > 0.75 ? 920 : 680, 0.025, 'triangle');
           }
 
           if (t < 1) {
@@ -1810,10 +1821,17 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
       const results = [];
       for (let i = 0; i < 3; i++) {
         // ສຸ່ມຕຳແໜ່ງສັດທັງ 6 ໂຕໃໝ່ທຸກຄັ້ງ (ບໍ່ຊ້ຳຕຳແໜ່ງເກົ່າ)
-        let nextOrder = shuffleSymbols(SYMBOLS);
+        let nextOrder = buildRandomWheelOrder();
+      currentWheelOrder = nextOrder;
+      currentWheelAngle = 0;
+      drawWheelCanvas(currentWheelOrder, 0);
+
+      // ສຸ່ມຕຳແໜ່ງຫ້ອງ (0 ຫາ 23) ເພື່ອໃຫ້ເຄື່ອງເຈົ້າມື ແລະ ຜູ້ຫຼິ້ນຢຸດຕົງຫ້ອງດຽວກັນ 100%
+      const targetIndex = Math.floor(Math.random() * currentWheelOrder.length);
+      const targetId = currentWheelOrder[targetIndex].id;
         let guard = 0;
         while (guard < 10 && nextOrder.every((s, idx) => currentWheelOrder[idx] && s.id === currentWheelOrder[idx].id)) {
-          nextOrder = shuffleSymbols(SYMBOLS);
+          nextOrder = buildRandomWheelOrder();
           guard++;
         }
         currentWheelOrder = nextOrder;
@@ -1828,13 +1846,14 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
           ...roomState,
           phase: 'closed',
           wheelSpin: {
-            seq: spinSeq,
-            index: i,
-            orderIds: currentWheelOrder.map(s => s.id),
-            targetId,
-            durationMs: 10000,
-            resultsSoFar: [...results]
-          }
+        seq: spinSeq,
+        index: i,
+        orderIds: currentWheelOrder.map(s => s.id),
+        targetId,
+        targetIndex,
+        durationMs: 11000, // ຍືດເວລາໜ້ອຍໜຶ່ງເພື່ອໃຫ້ຕອນທ້າຍຄ່ອຍໆຊ້າລົງຢ່າງຕື່ນເຕັ້ນ
+        resultsSoFar: [...results]
+      }
         });
         
         const landed = await spinWheelOnce(currentWheelOrder, targetId, 10000);
@@ -2374,6 +2393,20 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
           return !confirmed[pKey] && !confirmed[id];
         })
         .map(([id, p]) => p);
+    }
+
+    // Easing ທີ່ເຮັດໃຫ້ຕອນທ້າຍຊ້າລົງຫຼາຍ ແລະ ມີຈັງຫວະເກືອບຢຸດ-ຄານຕໍ່-ຢຸດແບບຕື່ນເຕັ້ນ
+    function suspenseEase(t) {
+      if (t < 0.75) {
+        // ຊ່ວງແຮກ: ໝຸນໄວແລ້ວຄ່ອຍໆຜ່ອນລົງ
+        const p = t / 0.75;
+        return 0.88 * (1 - Math.pow(1 - p, 3));
+      }
+      // ຊ່ວງທ້າຍ 25%: ຄ່ອຍໆຄານຜ່ານທີລະຫ້ອງ + ກະຕຸກ overshoot ນ້ອຍໆກ່ອນຢຸດຕົງຫ້ອງ
+      const p = (t - 0.75) / 0.25;
+      const tail = 1 - Math.pow(1 - p, 4);
+      const overshoot = Math.sin(p * Math.PI) * 0.012 * (1 - p);
+      return 0.88 + 0.12 * tail + overshoot;
     }
 
     boot();
