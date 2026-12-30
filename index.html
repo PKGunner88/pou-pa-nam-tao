@@ -492,6 +492,21 @@
           <input id="dealerRotateEveryInput" type="number" min="1" max="100" value="10"
             class="w-full px-3 py-2 rounded-xl bg-emerald-950 border-2 border-emerald-500/70 text-yellow-300 font-bold text-center focus:outline-none focus:border-yellow-300" />
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-amber-200 mb-1">🎯 ແທງດ່ຽວສູງສຸດ / 1 ໂຕ (ກີບ):</label>
+            <input id="maxSingleBetInput" type="number" min="0" step="10000" value="500000"
+              placeholder="0 = ບໍ່ຈຳກັດ"
+              class="w-full px-3 py-2 rounded-xl bg-emerald-950 border-2 border-emerald-500/70 text-yellow-300 font-bold text-center focus:outline-none focus:border-yellow-300" />
+          </div>
+          <div>
+            <label class="block text-xs text-amber-200 mb-1">🔗 ແທງຄວບສູງສຸດ / 1 ຄູ່ (ກີບ):</label>
+            <input id="maxComboBetInput" type="number" min="0" step="10000" value="200000"
+              placeholder="0 = ບໍ່ຈຳກັດ"
+              class="w-full px-3 py-2 rounded-xl bg-emerald-950 border-2 border-emerald-500/70 text-yellow-300 font-bold text-center focus:outline-none focus:border-yellow-300" />
+          </div>
+        </div>
+        <div class="text-[11px] text-emerald-300/80 -mt-1">* ໃສ່ 0 ຖ້າບໍ່ຕ້ອງການຈຳກັດຍອດແທງ</div>
         <div>
           <label class="block text-xs text-amber-200 mb-1">🔐 ລະຫັດສ້າງຫ້ອງເຈົ້າມື (ສຳລັບຜູ້ສ້າງຫ້ອງເທົ່ານັ້ນ):</label>
           <input id="dealerPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="ປ້ອນລະຫັດຜ່ານ..."
@@ -547,6 +562,16 @@
       return (!isNaN(val) && val >= 1) ? val : DEALER_ROTATE_EVERY;
     }
     const DEALER_CREATE_PIN = '1996';
+
+    function getMaxSingleBet() {
+      const val = Number(roomState?.maxSingleBet);
+      return (!isNaN(val) && val > 0) ? val : 0; // 0 = ບໍ່ຈຳກັດ
+    }
+
+    function getMaxComboBet() {
+      const val = Number(roomState?.maxComboBet);
+      return (!isNaN(val) && val > 0) ? val : 0; // 0 = ບໍ່ຈຳກັດ
+    }
 
     function getSymbolById(id) {
       return SYMBOLS.find(s => s.id === id) || SYMBOLS[0];
@@ -1524,6 +1549,13 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         return;
       }
 
+      const maxSingle = getMaxSingleBet();
+      const currentSingle = Number(pendingSingleBets[symId] || 0);
+      if (maxSingle > 0 && currentSingle + amountToAdd > maxSingle) {
+        showToast(`⚠️ ແທງດ່ຽວສູງສຸດບໍ່ເກີນ ${maxSingle.toLocaleString()} ກີບ / 1 ໂຕ`, 'warn');
+        return;
+      }
+
       if (betMode === 'single') {
         localBalance -= chipVal;
         pendingSingleBets[symId] = (pendingSingleBets[symId] || 0) + chipVal;
@@ -1535,6 +1567,12 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
           renderPlayerView();
           return;
         }
+        const maxCombo = getMaxComboBet();
+      const currentCombo = Number(pendingComboBets[comboKey] || 0);
+      if (maxCombo > 0 && currentCombo + amountToAdd > maxCombo) {
+        showToast(`⚠️ ແທງຄວບສູງສຸດບໍ່ເກີນ ${maxCombo.toLocaleString()} ກີບ / 1 ຄູ່`, 'warn');
+        return;
+      }
         comboPick.push(symId);
         if (comboPick.length === 2) {
           const sorted = [...comboPick].sort().join('|');
@@ -1875,6 +1913,10 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
       document.getElementById('newRoomCodeInput').value = generateUnique6DigitRoomCode();
       const rotateEl = document.getElementById('dealerRotateEveryInput');
       if (rotateEl) rotateEl.value = 10;
+     const maxSingleEl = document.getElementById('maxSingleBetInput');
+      if (maxSingleEl) maxSingleEl.value = 500000;
+      const maxComboEl = document.getElementById('maxComboBetInput');
+      if (maxComboEl) maxComboEl.value = 200000;
       const pinEl = document.getElementById('dealerPinInput');
       if (pinEl) pinEl.value = '';
       document.getElementById('newRoomErrorMsg').classList.add('hidden-view');
@@ -1886,6 +1928,8 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
       const codeInput = document.getElementById('newRoomCodeInput').value.trim().toUpperCase();
       const errEl = document.getElementById('newRoomErrorMsg');
       const rotateEveryVal = Math.max(1, parseInt(document.getElementById('dealerRotateEveryInput')?.value, 10) || DEALER_ROTATE_EVERY);
+      const maxSingleBetVal = Math.max(0, parseInt(document.getElementById('maxSingleBetInput')?.value, 10) || 0);
+      const maxComboBetVal = Math.max(0, parseInt(document.getElementById('maxComboBetInput')?.value, 10) || 0);
       const pinInput = (document.getElementById('dealerPinInput')?.value || '').trim();
       if (pinInput !== '1996') {
        errEl.textContent = '🔒 ລະຫັດສ້າງຫ້ອງບໍ່ຖືກຕ້ອງ!';
@@ -1932,6 +1976,8 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
       fresh.dealerName = nameInput;
       fresh.turnOrder = [{ id: deviceId, name: nameInput, isHost: true, joinedAt: Date.now() }];
       fresh.rotateEvery = rotateEveryVal;
+      fresh.maxSingleBet = maxSingleBetVal;
+      fresh.maxComboBet = maxComboBetVal;
       fresh.confirmedPlayers = {};
       fresh.kickedPlayers = {};
       lastSeenResetAt = fresh.roomResetAt;
