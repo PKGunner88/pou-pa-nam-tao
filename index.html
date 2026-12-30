@@ -1266,31 +1266,47 @@
 
       // Players List
       document.getElementById('dealerPlayerCount').textContent = pList.length;
-      const playersEl = document.getElementById('dealerPlayersList');
-      if (pList.length === 0) {
-        playersEl.innerHTML = `<div class="text-emerald-200/70 text-center py-3">ຍັງບໍ່ມີຜູ້ຫຼິ້ນເຂົ້າຫ້ອງ...</div>`;
+      const entries = Object.entries(playersMap || {});
+      const countEl = document.getElementById('dealerPlayerCount'); // ຫຼື ຕົວແປສະແດງຈຳນວນເດີມ
+      if (countEl) countEl.textContent = entries.length;
+
+      if (entries.length === 0) {
+        playersListEl.innerHTML = `<div class="text-center text-emerald-300/60 py-6 text-sm">ຍັງບໍ່ມີຜູ້ຫຼິ້ນເຂົ້າຫ້ອງ...</div>`;
       } else {
-        Object.values(playersMap || {}).map(p => {
-        const pKey = p.deviceId || p.id || p.name;
-        const isDealerRow = (p.name === roomState.dealerName);
-        const isConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[pKey]);
+        playersListEl.innerHTML = entries.map(([id, p]) => {
+          const pName = String(p?.name || 'ບໍ່ມີຊື່');
+          const pKey = p?.deviceId || p?.id || id || pName;
+          const isDealerRow = (id === roomState.dealerId || pName === roomState.dealerName);
+          const isConfirmed = Boolean(
+            roomState.confirmedPlayers &&
+            (roomState.confirmedPlayers[pKey] || roomState.confirmedPlayers[id])
+          );
 
-        const confirmBadge = isDealerRow
-          ? ''
-          : (isConfirmed
-              ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white">✅ ຢືນຢັນແລ້ວ</span>`
-              : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/90 text-white">⏳ ລໍຖ້າຢືນຢັນ</span>`);
+          const confirmBadge = isDealerRow
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/80 text-white">👑 ເຈົ້າມື</span>`
+            : (isConfirmed
+                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white">✅ ຢືນຢັນແລ້ວ</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/90 text-white">⏳ ລໍຖ້າຢືນຢັນ</span>`);
 
-        const safeName = String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const kickBtn = isDealerRow
-          ? ''
-          : `<button onclick="kickPlayer('${pKey}', '${safeName}')" class="ml-2 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ ລຶບ</button>`;
+          const safeName = pName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const safeKey = String(pKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const kickBtn = isDealerRow
+            ? ''
+            : `<button type="button" onclick="kickPlayer('${safeKey}', '${safeName}')" class="ml-2 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">🗑️ ລຶບ</button>`;
 
-        return `
-          <!-- HTML ແຖວຜູ້ຫຼິ້ນເດີມຂອງທ່ານ -->
-          ... ${confirmBadge} ... ${kickBtn} ...
-        `;
-      }).join('');
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-700/60">
+              <div class="flex items-center flex-wrap gap-2 min-w-0">
+                <span class="font-bold text-white truncate">${pName}</span>
+                ${confirmBadge}
+              </div>
+              <div class="flex items-center shrink-0">
+                <span class="font-bold text-yellow-300 text-sm">${Number(p?.balance || 0).toLocaleString()} ກີບ</span>
+                ${kickBtn}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       // History
@@ -1886,6 +1902,8 @@
       fresh.dealerId = deviceId;
       fresh.dealerName = nameInput;
       fresh.turnOrder = [{ id: deviceId, name: nameInput, isHost: true, joinedAt: Date.now() }];
+      fresh.rotateEvery = rotateEveryVal;
+      fresh.confirmedPlayers = {};
       lastSeenResetAt = fresh.roomResetAt;
 
       await writeRoomState(fresh, true);
