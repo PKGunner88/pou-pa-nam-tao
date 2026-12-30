@@ -1836,7 +1836,6 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         currentWheelAngle = 0;
         drawWheelCanvas(currentWheelOrder, 0);
 
-        const targetId = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id;
         if (infoEl) infoEl.textContent = `🎡 ກຳລັງໝຸນຄັ້ງທີ ${i + 1}/3...`;
 
         const spinSeq = Date.now() + i;
