@@ -173,7 +173,7 @@
             👑 ເຈົ້າມື: <span id="dealerNameBadge">-</span>
           </span>
           <span class="px-2.5 py-1 rounded-full bg-cyan-900/70 border border-cyan-400/50 text-cyan-200 font-semibold">
-            ຮອບເຈົ້າມື: <span id="dealerRotationCountBadge">1/10</span>
+            ຮອບເຈົ້າມື: <span id="dealerRotationCountBadge"${getRotateEvery()}</span>
           </span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -367,7 +367,7 @@
         <div class="panel px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
             👑 ເຈົ້າມື: <span id="playerDealerNameBadge" class="gold-text font-bold">-</span>
-            <span class="ml-2 text-cyan-200">(ຮອບເຈົ້າມື: <span id="playerRotationCountBadge">1/10</span>)</span>
+            <span class="ml-2 text-cyan-200">(ຮອບເຈົ້າມື: <span id="playerRotationCountBadge"${getRotateEvery()}</span>)</span>
           </div>
           <div>
             <span class="gold-text font-bold">ຄິວຕໍ່ໄປ:</span>
@@ -440,6 +440,14 @@
 
         <!-- Betting Board -->
         <div id="playerBetBoard" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        <div class="mt-3 flex flex-col items-center gap-2">
+          <button id="confirmBetBtn" class="w-full max-w-md py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg active:scale-[0.98] transition">
+            ✅ ຢືນຢັນການເດີມພັນ
+          </button>
+          <div id="confirmBetHint" class="text-xs text-emerald-200">
+            ກົດຢືນຢັນຫຼັງເລືອກວາງເງິນແລ້ວ (ຫຼື ກົດເລີຍຖ້າບໍ່ແທງຮອບນີ້)
+          </div>
+        </div>
 
         <!-- Active Combo Bets Summary -->
         <div id="playerComboListBox" class="hidden-view panel p-3 text-xs">
@@ -912,7 +920,7 @@
         }
         safeUpdateUrl(currentRoom, 'player');
         syncMyPlayerBets();
-        showToast(`🎮 ຄົບ ${DEALER_ROTATE_EVERY} ຮອບແລ້ວ! ທ່ານສະຫຼັບເປັນຜູ້ຫຼິ້ນແລ້ວ (ເຈົ້າມືໃໝ່: ${nextDealerName})`, 'warn');
+        showToast(`🎮 ຄົບ ${getRotateEvery()} ຮອບແລ້ວ! ທ່ານສະຫຼັບເປັນຜູ້ຫຼິ້ນແລ້ວ (ເຈົ້າມືໃໝ່: ${nextDealerName})`, 'warn');
         return;
       }
 
@@ -922,7 +930,7 @@
         hasJoinedRoom = true;
         safeUpdateUrl(currentRoom, 'dealer');
         updateDealerQrCode();
-        showToast('👑 ຮອດຄິວທ່ານເປັນເຈົ້າມືແລ້ວ! (ນັບຮອບ 1/10)', 'success');
+        showToast('👑 ຮອດຄິວທ່ານເປັນເຈົ້າມືແລ້ວ! (ນັບຮອບ ${getRotateEvery()})', 'success');
         return;
       }
 
@@ -1288,9 +1296,58 @@
             const arr = h && Array.isArray(h.dice) ? h.dice : [];
             return `<div class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-950 border border-yellow-400/50">${arr.map(id => getSymbolById(id).emoji).join(' ')}</div>`;
           }).join('');
+      const pKey = p.deviceId || p.id || p.name;
+      const isDealerRow = (p.name === roomState.dealerName);
+      const isConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[pKey]);
+
+      const confirmBadge = isDealerRow
+        ? ''
+        : (isConfirmed
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white">✅ ຢືນຢັນແລ້ວ</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/90 text-white">⏳ ລໍຖ້າຢືນຢັນ</span>`);
+
+      const kickBtn = isDealerRow
+        ? ''
+        : `<button onclick="kickPlayer('${pKey}', '${p.name.replace(/'/g, "\\'")}')" class="ml-2 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ ລຶບ</button>`;
+
+      const rollBtn = document.getElementById('rollDiceBtn');
+      const unconfirmed = getUnconfirmedPlayers();
+      if (rollBtn) {
+        if (roomState.phase === 'revealed') {
+          rollBtn.disabled = true;
+          rollBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          rollBtn.textContent = '▶️ ກະລຸນາກົດ "ເລີ່ມຮອບໃໝ່" ກ່ອນ';
+        } else if (unconfirmed.length > 0) {
+          rollBtn.disabled = true;
+          rollBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          rollBtn.textContent = `⏳ ລໍຖ້າຢືນຢັນ (${unconfirmed.length} ຄົນ)`;
+        } else if (!isWheelSpinning) {
+          rollBtn.disabled = false;
+          rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+          rollBtn.textContent = '🎡 ໝຸນວົງລໍ້ (3 ຄັ້ງ)';
+        }
+      }
     }
 
     function renderPlayerView() {
+      const myKey = deviceId || playerName;
+      const isMeConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[myKey]);
+      const confirmBtn = document.getElementById('confirmBetBtn');
+      if (confirmBtn) {
+        if (roomState.phase !== 'betting') {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = '🔒 ປິດຮັບແທງແລ້ວ';
+          confirmBtn.className = 'w-full max-w-md py-3.5 px-6 rounded-2xl bg-slate-600 text-slate-200 font-extrabold text-base cursor-not-allowed opacity-70';
+        } else if (isMeConfirmed) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '✅ ຢືນຢັນແລ້ວ (ກົດເພື່ອແກ້ໄຂ)';
+          confirmBtn.className = 'w-full max-w-md py-3.5 px-6 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-base shadow-lg transition';
+        } else {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '✅ ຢືນຢັນການເດີມພັນ';
+          confirmBtn.className = 'w-full max-w-md py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg transition';
+        }
+      }
       const gate = document.getElementById('playerJoinGate');
       const area = document.getElementById('playerGameArea');
       document.getElementById('gateDeviceBadge').textContent = getShortDeviceTag(deviceId);
@@ -1636,6 +1693,13 @@
     }
 
     async function handleRollDice() {
+      const unconfirmed = getUnconfirmedPlayers();
+      if (unconfirmed.length > 0) {
+        const names = unconfirmed.map(p => p.name).join(', ');
+        showToast(`⏳ ຍັງບໍ່ສາມາດໝຸນໄດ້! ລໍຖ້າຢືນຢັນຈາກ: ${names}`, 'warn');
+        return;
+      }
+      
       if (roomState.phase === 'revealed') {
         showToast('ກະລຸນາກົດປຸ່ມ "ເລີ່ມຮອບໃໝ່" ກ່ອນໝຸນວົງລໍ້!', 'warn');
         return;
@@ -1762,7 +1826,7 @@
         }
       }
 
-      await writeRoomState(nextState);
+      await writeRoomState(confirmedPlayers: {},nextState);
       applyDealerRoleSwitch(prevDealerId, nextState.dealerId, nextState.dealerName);
       renderAll();
     }
@@ -1965,6 +2029,25 @@
       document.getElementById('enterDealerBtn').addEventListener('click', () => {
         openNewRoomModal();
       });
+      const confirmBetBtnEl = document.getElementById('confirmBetBtn');
+      if (confirmBetBtnEl) {
+        confirmBetBtnEl.addEventListener('click', async () => {
+          if (roomState.phase !== 'betting') {
+            showToast('ຮອບນີ້ປິດຮັບແທງແລ້ວ!', 'warn');
+            return;
+          }
+          const myKey = deviceId || playerName;
+          const currentConfirmed = { ...(roomState.confirmedPlayers || {}) };
+          const isNowConfirmed = !currentConfirmed[myKey];
+          if (isNowConfirmed) {
+            currentConfirmed[myKey] = true;
+          } else {
+            delete currentConfirmed[myKey];
+          }
+          await writeRoomState({ ...roomState, confirmedPlayers: currentConfirmed });
+          showToast(isNowConfirmed ? '✅ ຢືນຢັນການເດີມພັນແລ້ວ!' : '↩️ ຍົກເລີກການຢືນຢັນແລ້ວ', isNowConfirmed ? 'success' : 'warn');
+        });
+      }
 
       document.getElementById('enterPlayerBtn').addEventListener('click', () => {
         const code = (document.getElementById('landingRoomInput')?.value || '').trim().toUpperCase();
@@ -2146,6 +2229,35 @@
         }
       }
       renderAll();
+    }
+    async function kickPlayer(pKey, pName) {
+      if (!confirm(`ຕ້ອງການລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກຈາກຫ້ອງບໍ່?`)) return;
+      const newConfirmed = { ...(roomState.confirmedPlayers || {}) };
+      delete newConfirmed[pKey];
+
+      const newTurnOrder = (roomState.turnOrder || []).filter(n => n !== pName);
+      // ລຶບອອກຈາກລາຍຊື່ໃນ Firestore / Local
+      if (typeof removePlayerFromStorage === 'function') {
+        await removePlayerFromStorage(pKey, pName);
+      } else if (Array.isArray(playersList)) {
+        playersList = playersList.filter(p => (p.deviceId || p.id || p.name) !== pKey && p.name !== pName);
+      }
+
+      await writeRoomState({
+        ...roomState,
+        confirmedPlayers: newConfirmed,
+        turnOrder: newTurnOrder
+      });
+      showToast(`🗑️ ລຶບຜູ້ຫຼິ້ນ "${pName}" ອອກແລ້ວ`, 'success');
+    }
+    function getUnconfirmedPlayers() {
+      const confirmed = roomState.confirmedPlayers || {};
+      const list = Array.isArray(roomPlayers) ? roomPlayers : (Array.isArray(playersList) ? playersList : []);
+      return list.filter(p => {
+        if (!p || p.name === roomState.dealerName) return false;
+        const pKey = p.deviceId || p.id || p.name;
+        return !confirmed[pKey];
+      });
     }
 
     boot();
