@@ -1270,21 +1270,27 @@
       if (pList.length === 0) {
         playersEl.innerHTML = `<div class="text-emerald-200/70 text-center py-3">ຍັງບໍ່ມີຜູ້ຫຼິ້ນເຂົ້າຫ້ອງ...</div>`;
       } else {
-        playersEl.innerHTML = pList.map(p => {
-          const isHost = roomState.hostDealerId && p.id === roomState.hostDealerId;
-          const isDealer = roomState.dealerId && p.id === roomState.dealerId;
-          const badges = [];
-          if (isHost) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-500/30 border border-amber-400/60 text-amber-200 text-[10px]">👑 ເຈົ້າມືທຳອິດ</span>');
-          if (isDealer) badges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-500/30 border border-emerald-400/60 text-emerald-200 text-[10px]">🎯 ເຈົ້າມືປັດຈຸບັນ</span>');
-          return `<div class="flex items-center justify-between bg-emerald-950/70 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-white">${p.name}</span>
-              <span class="text-[10px] text-slate-300">${getShortDeviceTag(p.id)}</span>
-              ${badges.join('')}
-            </div>
-            <div class="gold-text font-bold">${formatKip(p.balance)} ກີບ</div>
-          </div>`;
-        }).join('');
+        players.map(p => {
+        const pKey = p.deviceId || p.id || p.name;
+        const isDealerRow = (p.name === roomState.dealerName);
+        const isConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[pKey]);
+
+        const confirmBadge = isDealerRow
+          ? ''
+          : (isConfirmed
+              ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white">✅ ຢືນຢັນແລ້ວ</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/90 text-white">⏳ ລໍຖ້າຢືນຢັນ</span>`);
+
+        const safeName = String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const kickBtn = isDealerRow
+          ? ''
+          : `<button onclick="kickPlayer('${pKey}', '${safeName}')" class="ml-2 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ ລຶບ</button>`;
+
+        return `
+          <!-- HTML ແຖວຜູ້ຫຼິ້ນເດີມຂອງທ່ານ -->
+          ... ${confirmBadge} ... ${kickBtn} ...
+        `;
+      }).join('');
       }
 
       // History
@@ -1296,20 +1302,6 @@
             const arr = h && Array.isArray(h.dice) ? h.dice : [];
             return `<div class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-950 border border-yellow-400/50">${arr.map(id => getSymbolById(id).emoji).join(' ')}</div>`;
           }).join('');
-      const pKey = p.deviceId || p.id || p.name;
-      const isDealerRow = (p.name === roomState.dealerName);
-      const isConfirmed = Boolean(roomState.confirmedPlayers && roomState.confirmedPlayers[pKey]);
-
-      const confirmBadge = isDealerRow
-        ? ''
-        : (isConfirmed
-            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white">✅ ຢືນຢັນແລ້ວ</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/90 text-white">⏳ ລໍຖ້າຢືນຢັນ</span>`);
-
-      const safeName = String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const kickBtn = isDealerRow
-        ? ''
-        : `<button onclick="kickPlayer('${pKey}', '${safeName}')" class="ml-2 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ ລຶບ</button>`;
 
       const rollBtn = document.getElementById('rollDiceBtn');
       const unconfirmed = getUnconfirmedPlayers();
