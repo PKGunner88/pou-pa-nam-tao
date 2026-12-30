@@ -2393,18 +2393,8 @@ if (currentRole === 'player' && hasJoinedRoom && kickedAt > myJoinedAt) {
         .map(([id, p]) => p);
     }
 
-    // Easing ທີ່ເຮັດໃຫ້ຕອນທ້າຍຊ້າລົງຫຼາຍ ແລະ ມີຈັງຫວະເກືອບຢຸດ-ຄານຕໍ່-ຢຸດແບບຕື່ນເຕັ້ນ
     function suspenseEase(t) {
-      if (t < 0.75) {
-        // ຊ່ວງແຮກ: ໝຸນໄວແລ້ວຄ່ອຍໆຜ່ອນລົງ
-        const p = t / 0.75;
-        return 0.88 * (1 - Math.pow(1 - p, 3));
-      }
-      // ຊ່ວງທ້າຍ 25%: ຄ່ອຍໆຄານຜ່ານທີລະຫ້ອງ + ກະຕຸກ overshoot ນ້ອຍໆກ່ອນຢຸດຕົງຫ້ອງ
-      const p = (t - 0.75) / 0.25;
-      const tail = 1 - Math.pow(1 - p, 4);
-      const overshoot = Math.sin(p * Math.PI) * 0.012 * (1 - p);
-      return 0.88 + 0.12 * tail + overshoot;
+      return 1 - Math.pow(1 - t, 4);
     }
 
     boot();
